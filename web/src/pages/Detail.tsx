@@ -559,6 +559,22 @@ function FileRow({
   );
 }
 
+/** Points to the duplicates page when files of this design also exist elsewhere. */
+function DuplicatesHint({ d }: { d: DesignDetail }) {
+  const { t } = useI18n();
+  const count = d.files.filter((f) => f.duplicates.length > 0 && !f.duplicates_ignored).length;
+  if (count === 0) return null;
+  return (
+    <p className={s.dupesHint}>
+      <Icon name="copy" />
+      <span>
+        {count === 1 ? t('detail.duplicatesHintOne') : t('detail.duplicatesHint', { count })}{' '}
+        <Link to={`/duplicates?design=${d.id}`}>{t('detail.duplicatesLink')}</Link>
+      </span>
+    </p>
+  );
+}
+
 export function DetailPage() {
   const { id } = useParams();
   const designId = Number(id);
@@ -885,6 +901,7 @@ export function DetailPage() {
             </Button>
           ) : null}
         </div>
+        <DuplicatesHint d={d} />
         <ul className={s.fileList}>
           {d.files.map((f) => (
             <FileRow

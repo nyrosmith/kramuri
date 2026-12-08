@@ -108,6 +108,24 @@ pub fn ensure_inside(root: &Path, path: &Path) -> Result<PathBuf> {
     Ok(real)
 }
 
+/// Ignore pattern that matches exactly this file (root-anchored, glob characters escaped).
+pub fn exact_ignore_pattern(rel_path: &str) -> String {
+    let mut out = String::from("/");
+    for c in rel_path.chars() {
+        match c {
+            // Unix globs treat a backslash as an escape; Windows names cannot contain one.
+            '\\' if cfg!(not(windows)) => out.push_str("\\\\"),
+            '*' | '?' | '[' | ']' | '{' | '}' => {
+                out.push('[');
+                out.push(c);
+                out.push(']');
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// System junk that is never indexed, whatever the library's patterns say. macOS leaves
 /// `.DS_Store` files (copied to Windows or Linux also as `(1).DS_Store`).
 fn is_system_junk(name: &str) -> bool {
@@ -115,7 +133,9 @@ fn is_system_junk(name: &str) -> bool {
 }
 
 /// Ignore patterns: a pattern without `/` matches any single path component (file or
-/// folder name, at any depth); a pattern with `/` matches the relative path.
+/// folder name, at any depth); a pattern with `/` matches the relative path. A leading `/`
+/// anchors a pattern to the library root (as in `.gitignore`), so `/a.svg` is only the
+/// file in the root folder.
 pub struct IgnoreMatcher {
     names: GlobSet,
     paths: GlobSet,
@@ -126,12 +146,14 @@ impl IgnoreMatcher {
         let mut names = GlobSetBuilder::new();
         let mut paths = GlobSetBuilder::new();
         for p in patterns {
-            let p = p.trim().trim_start_matches('/');
+            let p = p.trim();
+            let anchored = p.starts_with('/');
+            let p = p.trim_start_matches('/');
             if p.is_empty() {
                 continue;
             }
             let glob = Glob::new(p).with_context(|| format!("invalid ignore pattern {p:?}"))?;
-            if p.contains('/') {
+            if anchored || p.contains('/') {
                 paths.add(glob);
             } else {
                 names.add(glob);
@@ -424,5 +446,22 @@ mod tests {
         assert!(m.is_ignored_path("a/.hidden/x.svg"));
         assert!(m.is_ignored_path("archiv/alt.svg"));
         assert!(!m.is_ignored_path("a/b.svg"));
+    }
+
+    #[test]
+    fn exact_patterns_match_only_their_file() {
+        for rel in [
+            "fox.svg",
+            "Tiere/Fuchs [v2]/fox*.svg",
+            "a/{b}/c?.stl",
+            "odd\\name.svg",
+        ] {
+            let m = IgnoreMatcher::new(&[exact_ignore_pattern(rel)]).unwrap();
+            let name = rel.rsplit('/').next().unwrap();
+            assert!(m.is_ignored(rel, name), "{rel}");
+            assert!(!m.is_ignored(&format!("x/{rel}"), name), "{rel}");
+        }
+        let m = IgnoreMatcher::new(&[exact_ignore_pattern("Tiere/fox*.svg")]).unwrap();
+        assert!(!m.is_ignored("Tiere/foxes.svg", "foxes.svg"));
     }
 }

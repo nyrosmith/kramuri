@@ -8,6 +8,11 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - Update notice: Kramuri checks GitHub once a day for new releases (Settings → Updates, can be switched off there or with `KRAMURI_UPDATE_CHECK=false`; no data about the installation is sent). A new version appears in the sidebar with its release notes in the UI language.
 - Windows: "Update now" backs up the database, downloads the new package, verifies its checksum, replaces `kramuri.exe` and restarts. In Docker the notice explains how to rebuild the image.
 - Linux packages for Debian 12+, Ubuntu 22.04+, Linux Mint 21+ and Raspberry Pi OS (64 bit): `kramuri_<version>_amd64.deb` and `_arm64.deb` in the releases. On the desktop Kramuri runs as your own user and starts with every login (application menu entry "Kramuri"); on servers and the Raspberry Pi `sudo systemctl enable --now kramuri` runs it as a system service. The update notice shows the matching package and the install command.
+- Duplicates page (sidebar "Duplicates"): designs that share identical files, grouped by the designs involved and sorted by duplicated space. Per group: merge the designs, ignore the group (it shows again when the content turns up in yet another design; ignored groups have their own view), or remove one copy – in external libraries Kramuri takes it out of the index and adds an exception to the library (the files stay on disk), in the Kramuri storage it is deleted. The design page links to its duplicates.
+
+### Changed
+- Missing files no longer count as duplicates; ignored duplicates are not flagged on the cards and in the `status:duplicate` filter.
+- An ignore pattern starting with `/` now applies only from the library root (as in `.gitignore`): `/old.svg` matches only the file in the root folder, no longer every `old.svg`.
 
 ### Changed
 - Fixing the grouping of a design starts from the problem: "Fix grouping" asks what is wrong – files are missing (merge one or several designs, suggesting designs up to one folder away, similar names first), too much in here (split by file name, each file on its own, or picked files), or the whole folder is wrong (folder rule). The folder rule shows the designs of the folder now and afterwards instead of only counts.

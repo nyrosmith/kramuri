@@ -83,6 +83,14 @@ export function Layout() {
               count={catalog.data?.missing_files}
             />
           )}
+          {(catalog.data?.duplicate_groups ?? 0) > 0 && (
+            <NavItem
+              to="/duplicates"
+              icon="copy"
+              label={t('nav.duplicates')}
+              count={catalog.data?.duplicate_groups}
+            />
+          )}
         </nav>
         <div className={s.spacer} />
         <nav className={s.nav}>

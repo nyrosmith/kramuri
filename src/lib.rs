@@ -5,6 +5,7 @@ pub mod config;
 pub mod data_migrations;
 pub mod db;
 pub mod design;
+pub mod duplicates;
 pub mod error;
 pub mod folder_tags;
 pub mod handlers;
