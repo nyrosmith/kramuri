@@ -168,4 +168,56 @@ async fn duplicates_overview_ignore_and_remove_copy() {
     );
     let found = app.get_json("/api/designs?q=status:duplikat").await;
     assert_eq!(found["total"], json!(0));
+
+    // The exception of the removed copy goes once the file is deleted on disk.
+    std::fs::remove_file(root.join("fuchs.svg")).unwrap();
+    app.scan(lib).await;
+    let l = app.get_json(&format!("/api/libraries/{lib}")).await;
+    assert!(
+        !l["ignore_patterns"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("/fuchs.svg"))
+    );
+    assert_eq!(
+        app.count("SELECT COUNT(*) FROM duplicate_exclusion").await,
+        0
+    );
+}
+
+#[tokio::test]
+async fn ignores_of_vanished_content_are_dropped() {
+    let app = TestApp::new().await;
+    let root = app.lib_dir("lib");
+    write(&root.join("A/fuchs.svg"), b"<svg>fox</svg>");
+    write(&root.join("B/fuchs.svg"), b"<svg>fox</svg>");
+    let lib = app.add_library("lib", &root, Strategy::Stem).await;
+    app.scan(lib).await;
+    app.hash_all().await;
+    let o = app.get_json("/api/duplicates").await;
+    let hashes = o["entries"][0]["hashes"].clone();
+    post(&app, "/api/duplicates/ignore", json!({ "hashes": hashes })).await;
+    assert_eq!(app.count("SELECT COUNT(*) FROM duplicate_ignore").await, 1);
+
+    // Missing files still hold the content: the ignore stays until they leave the index.
+    std::fs::remove_file(root.join("A/fuchs.svg")).unwrap();
+    std::fs::remove_file(root.join("B/fuchs.svg")).unwrap();
+    app.scan(lib).await;
+    assert_eq!(app.count("SELECT COUNT(*) FROM duplicate_ignore").await, 1);
+    let missing: Vec<i64> = app
+        .get_json("/api/files/missing")
+        .await
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["file_id"].as_i64().unwrap())
+        .collect();
+    let (s, _) = post(
+        &app,
+        "/api/files/missing/forget",
+        json!({ "file_ids": missing }),
+    )
+    .await;
+    assert!(s.is_success());
+    assert_eq!(app.count("SELECT COUNT(*) FROM duplicate_ignore").await, 0);
 }

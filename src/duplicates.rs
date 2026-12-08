@@ -374,6 +374,18 @@ pub async fn remove_copies(app: &App, file_ids: &[i64]) -> Result<Removed> {
             .bind(lib_id)
             .execute(&app.db)
             .await?;
+        for (_, rel) in files {
+            sqlx::query(
+                "INSERT OR REPLACE INTO duplicate_exclusion (library_id, rel_path, pattern, created_at)
+                 VALUES (?, ?, ?, ?)",
+            )
+            .bind(lib_id)
+            .bind(rel)
+            .bind(library::exact_ignore_pattern(rel))
+            .bind(crate::db::now())
+            .execute(&app.db)
+            .await?;
+        }
         let ids: Vec<i64> = files.iter().map(|f| f.0).collect();
         crate::indexer::scan::remove_files(app, &ids).await?;
     }
@@ -394,6 +406,64 @@ pub async fn remove_copies(app: &App, file_ids: &[i64]) -> Result<Removed> {
         files: file_ids.len(),
         designs_deleted: (before - after).max(0) as usize,
     })
+}
+
+/// Drops ignores of content that no longer exists in the index. Waits while files are
+/// waiting for their hash: a changed file is rehashed and may still have the old content.
+pub async fn prune_ignores(db: &crate::db::Db) -> Result<()> {
+    sqlx::query(
+        "DELETE FROM duplicate_ignore
+         WHERE NOT EXISTS (SELECT 1 FROM file f WHERE f.hash = duplicate_ignore.hash)
+           AND NOT EXISTS (SELECT 1 FROM file f
+               WHERE f.hash IS NULL AND f.error IS NULL AND f.status = 'present')",
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Takes the patterns added by "remove copy" out of the library again when their file is
+/// gone from disk (otherwise a new file at that path would be ignored silently), and
+/// forgets those the user deleted from the settings. Only for an online library. Returns
+/// whether the library's patterns changed.
+pub async fn prune_exclusions(app: &App, lib: &library::Library) -> Result<bool> {
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT rel_path, pattern FROM duplicate_exclusion WHERE library_id = ?")
+            .bind(lib.id)
+            .fetch_all(&app.db)
+            .await?;
+    if rows.is_empty() {
+        return Ok(false);
+    }
+    let mut patterns = lib.ignores();
+    let before = patterns.len();
+    for (rel, pattern) in rows {
+        let in_settings = patterns.contains(&pattern);
+        let on_disk = lib.resolve(&rel).is_some_and(|p| p.exists());
+        if in_settings && on_disk {
+            continue;
+        }
+        patterns.retain(|p| p != &pattern);
+        sqlx::query("DELETE FROM duplicate_exclusion WHERE library_id = ? AND rel_path = ?")
+            .bind(lib.id)
+            .bind(&rel)
+            .execute(&app.db)
+            .await?;
+    }
+    if patterns.len() == before {
+        return Ok(false);
+    }
+    sqlx::query("UPDATE library SET ignore_patterns = ? WHERE id = ?")
+        .bind(serde_json::to_string(&patterns)?)
+        .bind(lib.id)
+        .execute(&app.db)
+        .await?;
+    tracing::info!(
+        "{}: {} exceptions for removed copies dropped (files gone)",
+        lib.name,
+        before - patterns.len()
+    );
+    Ok(true)
 }
 
 #[cfg(test)]

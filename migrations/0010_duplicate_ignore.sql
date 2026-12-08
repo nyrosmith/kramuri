@@ -5,3 +5,13 @@ CREATE TABLE duplicate_ignore (
     designs     INTEGER NOT NULL,
     created_at  INTEGER NOT NULL
 );
+
+-- Ignore patterns added by "remove copy" (exact file paths), so a scan can take them out
+-- of the library's patterns again once the file is gone from disk.
+CREATE TABLE duplicate_exclusion (
+    library_id  INTEGER NOT NULL REFERENCES library (id) ON DELETE CASCADE,
+    rel_path    TEXT NOT NULL,
+    pattern     TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    PRIMARY KEY (library_id, rel_path)
+);

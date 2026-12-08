@@ -58,6 +58,9 @@ pub async fn hash_batch(app: &App, limit: i64) -> Result<usize> {
         }
     }
     advance_phases(app).await?;
+    if n > 0 {
+        crate::duplicates::prune_ignores(&app.db).await?;
+    }
     Ok(n)
 }
 
