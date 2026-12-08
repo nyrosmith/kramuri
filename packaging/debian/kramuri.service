@@ -1,0 +1,31 @@
+# System service for servers and the Raspberry Pi: runs as the user "kramuri", data in
+# /var/lib/kramuri, configuration in /etc/kramuri/kramuri.toml.
+# Enable with: sudo systemctl enable --now kramuri
+[Unit]
+Description=Kramuri - file manager for maker files
+Documentation=https://github.com/nyrosmith/kramuri
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=kramuri
+Group=kramuri
+Environment=KRAMURI_PACKAGE=deb
+Environment=KRAMURI_DATA_DIR=/var/lib/kramuri
+Environment=KRAMURI_CONFIG=/etc/kramuri/kramuri.toml
+ExecStart=/usr/bin/kramuri --no-browser
+StateDirectory=kramuri
+StateDirectoryMode=0750
+Restart=on-failure
+RestartSec=5
+# Hardening that leaves NAS mounts and other chosen folders writable (preview, upload and
+# backup folders can be moved in the settings).
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+Kramuri for Debian, Ubuntu, Linux Mint and Raspberry Pi OS
+==========================================================
+
+Kramuri can run in two ways. Use one of them.
+
+Desktop (default)
+-----------------
+Kramuri runs as your own user, so it can read libraries in your home folder.
+It starts with every login (systemd user service). Start it right away with
+"Kramuri" from the application menu, or:
+
+  systemctl --user start kramuri
+
+Then open http://localhost:8080. Data: ~/.local/share/kramuri
+(a kramuri.toml in that folder is read as configuration).
+Not wanted at login:  systemctl --user disable kramuri
+
+Server / Raspberry Pi
+---------------------
+A system service as the user "kramuri", running without anyone logged in:
+
+  sudo systemctl enable --now kramuri
+
+Data: /var/lib/kramuri, configuration: /etc/kramuri/kramuri.toml (for access
+from the network set bind = "0.0.0.0:8080" and a password). The user
+"kramuri" needs read access to your library folders, for example:
+
+  sudo setfacl -R -m u:kramuri:rX /srv/laser     (package "acl")
+
+While the system service is enabled, the desktop service does not start.
+
+Updating
+--------
+Kramuri shows a notice when a new version is out. Download the .deb for your
+architecture from https://github.com/nyrosmith/kramuri/releases and install
+it with
+
+  sudo apt install ./kramuri_<version>_<arch>.deb
+
+Running instances restart with the new version; data is kept.
+
+Removing
+--------
+  sudo apt remove kramuri
+
+Your data is never deleted, not even with "purge".

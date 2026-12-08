@@ -339,7 +339,16 @@ export interface Release {
   published_at: string | null;
   html_url: string;
   notes: ReleaseNotes;
-  windows_asset: { name: string; url: string; size: number; sha256: string | null } | null;
+  windows_asset: ReleaseAsset | null;
+  /** Debian package for the server's architecture. */
+  deb_asset: ReleaseAsset | null;
+}
+
+export interface ReleaseAsset {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string | null;
 }
 
 export interface UpdateStatus {
@@ -347,7 +356,7 @@ export interface UpdateStatus {
   enabled: boolean;
   /** Set by the configuration (KRAMURI_UPDATE_CHECK). */
   locked: boolean;
-  install_mode: 'windows' | 'docker' | 'manual';
+  install_mode: 'windows' | 'docker' | 'deb' | 'manual';
   checked_at: number | null;
   error: string | null;
   /** Newer releases, newest first; empty = up to date. */

@@ -557,6 +557,9 @@ export const en: Dict = {
     'There is no verifiable Windows package for this version. Please download it from GitHub.',
   'update.dockerHint':
     'Inside a container Kramuri cannot update itself. Rebuild the image and restart the container with the same volumes:',
+  'update.debHint': 'Download the package and install it in a terminal in the download folder:',
+  'update.debRestart':
+    'Running Kramuri services then restart with the new version; your data is kept. Reload this page afterwards.',
   'update.manualHint': 'Download the new version from the release page on GitHub.',
   'update.noNotes': 'No release notes.',
   'settings.about': 'About Kramuri',

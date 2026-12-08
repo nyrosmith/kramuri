@@ -1,0 +1,12 @@
+# Configuration of the Kramuri system service (sudo systemctl enable --now kramuri).
+# Keys are the KRAMURI_* variables without prefix in lower case; see
+# https://github.com/nyrosmith/kramuri/blob/main/docs/installation.md
+# After a change: sudo systemctl restart kramuri
+
+# Reachable from other devices in the network (default: only this machine).
+# Set a password then (here or in the settings of the web UI).
+#bind = "0.0.0.0:8080"
+#password = "a-long-password"
+
+# Daily check for new versions on GitHub (default: on, switchable in the settings).
+#update_check = true

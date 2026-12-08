@@ -184,6 +184,26 @@ export function UpdateDialog({ status, onClose }: { status: UpdateStatus; onClos
           </pre>
         </div>
       )}
+      {status.install_mode === 'deb' && (
+        <div className={s.howto}>
+          {latest.deb_asset ? (
+            <>
+              <p>{t('update.debHint')}</p>
+              <p>
+                <a href={latest.deb_asset.url} download>
+                  {latest.deb_asset.name}
+                </a>
+              </p>
+              <pre>
+                <code>{`sudo apt install ./${latest.deb_asset.name}`}</code>
+              </pre>
+              <p className={ui.hint}>{t('update.debRestart')}</p>
+            </>
+          ) : (
+            <p className={ui.hint}>{t('update.manualHint')}</p>
+          )}
+        </div>
+      )}
       {status.install_mode === 'manual' && <p className={ui.hint}>{t('update.manualHint')}</p>}
       <div className={s.releases}>
         {status.releases.map((r, i) => {

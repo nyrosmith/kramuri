@@ -1,14 +1,27 @@
 #!/usr/bin/env bash
-# Prints release notes for `gh release create --notes-file`: the CHANGELOG section of the
-# given version as the English part and an empty German part to fill in (see docs/releasing.md).
+# Prints the release notes of a version for `gh release create --notes-file`: the section of
+# CHANGELOG.md as the English part and the one of CHANGELOG.de.md as the German part, with
+# the language markers the update check reads (see docs/releasing.md). Fails when either
+# section is missing or empty, so a release never goes out without both languages.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION=${1:?usage: scripts/release-notes.sh X.Y.Z}
-SECTION=$(awk -v v="$VERSION" '
-  /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
-  found { print }
-' CHANGELOG.md)
-[[ -n "${SECTION//[[:space:]]/}" ]] || { echo "no CHANGELOG section for $VERSION" >&2; exit 1; }
 
-printf '<!-- lang:en -->\n%s\n\n<!-- lang:de -->\n### Neu\n- TODO\n' "$(sed -e '/./,$!d' <<<"$SECTION" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')"
+section() {
+    local text
+    text=$(awk -v v="$VERSION" '
+      /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+      found { print }
+    ' "$1")
+    if [[ -z "${text//[[:space:]]/}" ]]; then
+        echo "no section for $VERSION in $1" >&2
+        exit 1
+    fi
+    # Without leading and trailing blank lines.
+    sed -e '/./,$!d' <<<"$text" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+}
+
+EN=$(section CHANGELOG.md)
+DE=$(section CHANGELOG.de.md)
+printf '<!-- lang:en -->\n%s\n\n<!-- lang:de -->\n%s\n' "$EN" "$DE"

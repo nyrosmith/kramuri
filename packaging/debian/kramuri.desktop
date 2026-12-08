@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Kramuri
+GenericName=Maker file manager
+GenericName[de]=Dateimanager für Maker-Dateien
+Comment=Laser, 3D printing and CAD files in the browser
+Comment[de]=Laser-, 3D-Druck- und CAD-Dateien im Browser
+Exec=/usr/share/kramuri/open-kramuri
+Icon=kramuri
+Terminal=false
+Categories=Graphics;
+Keywords=laser;3d;cad;stl;svg;library;

@@ -7,6 +7,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ### Added
 - Update notice: Kramuri checks GitHub once a day for new releases (Settings → Updates, can be switched off there or with `KRAMURI_UPDATE_CHECK=false`; no data about the installation is sent). A new version appears in the sidebar with its release notes in the UI language.
 - Windows: "Update now" backs up the database, downloads the new package, verifies its checksum, replaces `kramuri.exe` and restarts. In Docker the notice explains how to rebuild the image.
+- Linux packages for Debian 12+, Ubuntu 22.04+, Linux Mint 21+ and Raspberry Pi OS (64 bit): `kramuri_<version>_amd64.deb` and `_arm64.deb` in the releases. On the desktop Kramuri runs as your own user and starts with every login (application menu entry "Kramuri"); on servers and the Raspberry Pi `sudo systemctl enable --now kramuri` runs it as a system service. The update notice shows the matching package and the install command.
 
 ## [1.0.0] – 2026-12-08
 

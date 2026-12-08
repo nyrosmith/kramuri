@@ -1,0 +1,19 @@
+# Desktop: runs as the logged-in user, so libraries in the home folder are readable.
+# Data in ~/.local/share/kramuri (a kramuri.toml there is read too).
+# Enabled for all users by the package; start now with: systemctl --user start kramuri
+[Unit]
+Description=Kramuri - file manager for maker files
+Documentation=https://github.com/nyrosmith/kramuri
+# The system service owns the instance when an administrator enabled it.
+ConditionPathExists=!/etc/systemd/system/multi-user.target.wants/kramuri.service
+
+[Service]
+Type=simple
+Environment=KRAMURI_PACKAGE=deb
+Environment=KRAMURI_DATA_DIR=%h/.local/share/kramuri
+ExecStart=/usr/bin/kramuri --no-browser
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

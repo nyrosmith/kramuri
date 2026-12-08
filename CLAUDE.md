@@ -8,8 +8,8 @@ Kramuri is a self-hosted file manager for maker files (laser, 3D printing, CAD).
 
 - Backend: single crate in the repo root (lib + bin), `src/`. Rust edition 2024, MSRV 1.85.
 - Frontend: `web/` (React 19, TypeScript, Vite, react-router, TanStack Query, three.js, CSS Modules). `build.rs` makes sure `web/dist` exists; rust-embed embeds it.
-- Design decisions with context and alternatives: `docs/decisions.md` (D1–D31). Read the relevant entry before changing an area; add a new entry for new decisions.
-- Other docs: `docs/theming.md`, `docs/manifest.md`, `docs/backup.md`, `docs/format-verification.md`, `docs/releasing.md`. User-facing changes go into `CHANGELOG.md` (English, Keep a Changelog).
+- Design decisions with context and alternatives: `docs/decisions.md` (D1–D32). Read the relevant entry before changing an area; add a new entry for new decisions.
+- Other docs: `docs/theming.md`, `docs/manifest.md`, `docs/backup.md`, `docs/format-verification.md`, `docs/releasing.md`. User-facing changes go into `CHANGELOG.md` (English, Keep a Changelog) **and** `CHANGELOG.de.md` (same entries in German); the release notes are generated from both.
 
 ## Layout
 
@@ -32,10 +32,11 @@ cargo fmt --check
 cd web && npm run lint && npm run typecheck && npm test
 
 scripts/build-windows.sh                    # dist/kramuri-<version>-windows-x64.zip (needs mingw-w64)
+scripts/build-deb.sh amd64|arm64            # dist/kramuri_<version>_<arch>.deb (needs zig, cargo-zigbuild, cargo-deb)
 cargo run --example inspect -- <file>       # debug a handler
 ```
 
-CI (`.github/workflows/ci.yml`, also runs on Forgejo Actions) runs the lints and tests above plus a multi-arch image build without push.
+CI (`.github/workflows/ci.yml`, also runs on Forgejo Actions) runs the lints and tests above plus a multi-arch image build without push. Releases come from `.github/workflows/release.yml` on a `vX.Y.Z` tag (see `docs/releasing.md`).
 
 ## Rules
 
@@ -45,5 +46,5 @@ CI (`.github/workflows/ci.yml`, also runs on Forgejo Actions) runs the lints and
 - i18n: every UI text in German and English.
 - No telemetry. No Docker Compose files.
 - Keep it lean: no new heavy dependencies or background services; new libraries must be maintained and MIT/Apache-compatible, and are noted in `docs/decisions.md`.
-- Code, identifiers, comments, commit messages, docs in `docs/`, the changelog and the Windows package texts in English.
-- Version: `Cargo.toml`, `Cargo.lock` (kramuri entry), `web/package.json`, `web/package-lock.json`, plus a `CHANGELOG.md` entry and a tag `vX.Y.Z`.
+- Code, identifiers, comments, commit messages, docs in `docs/`, `CHANGELOG.md` and the Windows/Debian package texts in English; `CHANGELOG.de.md` in German.
+- Version: `Cargo.toml`, `Cargo.lock` (kramuri entry), `web/package.json`, `web/package-lock.json`, plus entries in both changelogs and a tag `vX.Y.Z`.

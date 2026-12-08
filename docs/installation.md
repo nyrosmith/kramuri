@@ -30,6 +30,23 @@ Then open <http://localhost:8080> and add the folders `/libraries/laser` and `/l
 - For access over the internet, put a reverse proxy with HTTPS in front and set a password.
 - Updates: Kramuri shows a notice with the release notes when a new release is out, but cannot replace itself inside a container. Run `git pull`, rebuild the image and start the container again with the same volumes; the data in `/data` is migrated on start.
 
+## Debian, Ubuntu, Linux Mint, Raspberry Pi OS
+
+Packages for Debian 12+, Ubuntu 22.04+, Linux Mint 21+ and Raspberry Pi OS (64 bit, bookworm or newer): download `kramuri_<version>_amd64.deb` (PC) or `kramuri_<version>_arm64.deb` (Raspberry Pi 4/5) from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest) and install it:
+
+```sh
+sudo apt install ./kramuri_<version>_amd64.deb
+```
+
+Kramuri can run in two ways; use one of them:
+
+- **Desktop (default):** a systemd user service that runs as the logged-in user, so libraries in the home folder are readable. It is enabled for all users and starts with every login; start it right away with "Kramuri" from the application menu or `systemctl --user start kramuri`, then open <http://localhost:8080>. Data: `~/.local/share/kramuri` (a `kramuri.toml` in that folder is read as configuration). Not wanted at login: `systemctl --user disable kramuri`.
+- **Server / Raspberry Pi:** a system service as the user `kramuri`, running without anyone logged in: `sudo systemctl enable --now kramuri`. Data: `/var/lib/kramuri`, configuration: `/etc/kramuri/kramuri.toml` (for access from the network set `bind = "0.0.0.0:8080"` and a password). The user `kramuri` needs read access to the library folders, e.g. `sudo setfacl -R -m u:kramuri:rX /srv/laser`. While the system service is enabled, the desktop service does not start.
+
+Updates: Kramuri shows a notice with the release notes, the matching package and the install command; installing the new `.deb` restarts running instances. Data is kept, also by `apt remove` and `apt purge`. 32-bit systems (armhf) are not supported.
+
+To build the packages yourself: `scripts/build-deb.sh amd64|arm64` (needs zig, `cargo-zigbuild`, `cargo-deb`) writes `dist/kramuri_<version>_<arch>.deb`; `scripts/smoke-deb.sh <package>` tests one in a fresh container.
+
 ## Windows
 
 Download `kramuri-<version>-windows-x64.zip` from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest). It contains the folder `Kramuri` with `kramuri.exe` (web UI embedded, no installation), `kramuri.toml.example` (example configuration) and `README.txt` (short guide). A double click starts Kramuri and opens the browser; data is stored in `data` next to the exe. To update, extract a new ZIP over the existing folder; `data` is not part of the ZIP and stays untouched.

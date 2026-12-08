@@ -132,9 +132,12 @@ pub struct Release {
     pub html_url: String,
     pub notes: Notes,
     pub windows_asset: Option<Asset>,
+    /// Debian package for the architecture of this machine.
+    #[serde(default)]
+    pub deb_asset: Option<Asset>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct GhRelease {
     tag_name: String,
     name: Option<String>,
@@ -149,7 +152,7 @@ struct GhRelease {
     assets: Vec<GhAsset>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct GhAsset {
     name: String,
     browser_download_url: String,
@@ -165,30 +168,26 @@ pub fn newer_releases(json: &str, current: Version) -> Result<Vec<Release>> {
         .filter(|r| !r.draft && !r.prerelease)
         .filter_map(|r| {
             let v = Version::parse(&r.tag_name)?;
-            (v > current).then(|| (v, to_release(v, r)))
+            (v > current).then(|| (v, to_release(v, r, deb_arch())))
         })
         .collect();
     out.sort_by_key(|a| std::cmp::Reverse(a.0));
     Ok(out.into_iter().map(|(_, r)| r).collect())
 }
 
-fn to_release(v: Version, r: GhRelease) -> Release {
-    let asset_name = format!("kramuri-{v}-windows-x64.zip");
-    let windows_asset = r
-        .assets
-        .into_iter()
-        .find(|a| a.name == asset_name)
-        .map(|a| Asset {
-            sha256: a
-                .digest
-                .as_deref()
-                .and_then(|d| d.strip_prefix("sha256:"))
-                .filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
-                .map(str::to_ascii_lowercase),
-            name: a.name,
-            url: a.browser_download_url,
-            size: a.size,
-        });
+/// Debian architecture name of this build (`None` where no package exists).
+fn deb_arch() -> Option<&'static str> {
+    match std::env::consts::ARCH {
+        "x86_64" => Some("amd64"),
+        "aarch64" => Some("arm64"),
+        _ => None,
+    }
+}
+
+fn to_release(v: Version, r: GhRelease, deb_arch: Option<&str>) -> Release {
+    let find = |name: &str| r.assets.iter().find(|a| a.name == name).map(to_asset);
+    let windows_asset = find(&format!("kramuri-{v}-windows-x64.zip"));
+    let deb_asset = deb_arch.and_then(|arch| find(&format!("kramuri_{v}_{arch}.deb")));
     Release {
         version: v.to_string(),
         name: r.name.filter(|n| !n.trim().is_empty()),
@@ -196,6 +195,21 @@ fn to_release(v: Version, r: GhRelease) -> Release {
         html_url: r.html_url,
         notes: split_notes(r.body.as_deref().unwrap_or_default()),
         windows_asset,
+        deb_asset,
+    }
+}
+
+fn to_asset(a: &GhAsset) -> Asset {
+    Asset {
+        sha256: a
+            .digest
+            .as_deref()
+            .and_then(|d| d.strip_prefix("sha256:"))
+            .filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(str::to_ascii_lowercase),
+        name: a.name.clone(),
+        url: a.browser_download_url.clone(),
+        size: a.size,
     }
 }
 
@@ -207,6 +221,8 @@ pub enum InstallMode {
     Windows,
     /// Container image (`KRAMURI_CONTAINER` is set in the Dockerfile): rebuild the image.
     Docker,
+    /// Debian package (`KRAMURI_PACKAGE=deb` in its systemd units): install the new .deb.
+    Deb,
     /// Anything else: download from the release page.
     Manual,
 }
@@ -216,6 +232,8 @@ pub fn install_mode() -> InstallMode {
         InstallMode::Windows
     } else if std::env::var_os("KRAMURI_CONTAINER").is_some() {
         InstallMode::Docker
+    } else if std::env::var("KRAMURI_PACKAGE").as_deref() == Ok("deb") {
+        InstallMode::Deb
     } else {
         InstallMode::Manual
     }
@@ -655,6 +673,8 @@ mod tests {
        "assets":[
          {"name":"kramuri-1.2.0-windows-x64.zip","browser_download_url":"https://example.invalid/a.zip","size":123,
           "digest":"sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789"},
+         {"name":"kramuri_1.2.0_amd64.deb","browser_download_url":"https://example.invalid/amd64.deb","size":7,"digest":null},
+         {"name":"kramuri_1.2.0_arm64.deb","browser_download_url":"https://example.invalid/arm64.deb","size":8,"digest":null},
          {"name":"other.zip","browser_download_url":"https://example.invalid/o.zip","size":1,"digest":null}]},
       {"tag_name":"v1.3.0-beta","body":"","draft":false,"prerelease":true,"html_url":"x","published_at":null,"assets":[]},
       {"tag_name":"v1.4.0","body":"","draft":true,"prerelease":false,"html_url":"x","published_at":null,"assets":[]},
@@ -679,11 +699,30 @@ mod tests {
         );
         // No digest published: no checksum, so no self-update for that release.
         assert_eq!(r[1].windows_asset.as_ref().unwrap().sha256, None);
+        assert!(r[1].deb_asset.is_none());
         assert!(
             newer_releases(RELEASES, Version(1, 2, 0))
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn deb_package_follows_the_architecture() {
+        let list: Vec<GhRelease> = serde_json::from_str(RELEASES).unwrap();
+        let r = list.into_iter().next().unwrap();
+        let v = Version(1, 2, 0);
+        let assets = |arch| to_release(v, r.clone(), arch).deb_asset.map(|a| a.url);
+        assert_eq!(
+            assets(Some("amd64")).as_deref(),
+            Some("https://example.invalid/amd64.deb")
+        );
+        assert_eq!(
+            assets(Some("arm64")).as_deref(),
+            Some("https://example.invalid/arm64.deb")
+        );
+        assert_eq!(assets(Some("armhf")), None);
+        assert_eq!(assets(None), None);
     }
 
     #[test]

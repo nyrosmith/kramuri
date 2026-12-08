@@ -2,19 +2,33 @@
 
 ← [Back to README](../README.md)
 
-Running instances read the GitHub releases for their update notice (see [D31](decisions.md)). The release must therefore follow this format.
+Releases are built and published by `.github/workflows/release.yml` from a version tag. Running instances read the GitHub releases for their update notice (see [D31](decisions.md) and [D32](decisions.md)), so the release must not be edited by hand.
 
 ## Steps
 
-1. Bump the version in `Cargo.toml`, `Cargo.lock` (kramuri entry), `web/package.json` and `web/package-lock.json`; turn `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] – <date>`.
-2. Commit, tag `vX.Y.Z`, push both.
-3. `scripts/build-windows.sh` → `dist/kramuri-X.Y.Z-windows-x64.zip`. The asset name must stay exactly like this, otherwise Windows installations cannot update themselves.
-4. `scripts/release-notes.sh X.Y.Z > dist/notes.md` writes the CHANGELOG section as the English part and an empty German part. Fill in the German text.
-5. `gh release create vX.Y.Z dist/kramuri-X.Y.Z-windows-x64.zip --title "Kramuri X.Y.Z" --notes-file dist/notes.md`
+1. Bump the version in `Cargo.toml`, `Cargo.lock` (kramuri entry), `web/package.json` and `web/package-lock.json`.
+2. In `CHANGELOG.md` **and** `CHANGELOG.de.md` turn `## [Unreleased]` into `## [X.Y.Z] – <date>`.
+3. Merge this via pull request into `main` (direct pushes are blocked).
+4. Tag the merge commit on `main` and push the tag:
+   ```sh
+   git switch main && git pull
+   git tag vX.Y.Z && git push origin vX.Y.Z
+   ```
 
-Do not mark a normal release as pre-release or leave it as a draft: both are ignored by the update check. GitHub computes the SHA-256 `digest` of the uploaded asset itself; Kramuri refuses to install a package without it or with a different checksum.
+The workflow then:
 
-## Release notes format
+1. checks that the tag matches the versions and that both changelogs have a section for it (`scripts/release-notes.sh`), runs clippy and the tests;
+2. builds `kramuri-X.Y.Z-windows-x64.zip`, `kramuri_X.Y.Z_amd64.deb` and `kramuri_X.Y.Z_arm64.deb`;
+3. installs the packages on Debian 12/13 and Ubuntu 22.04/24.04/26.04 (amd64) and Debian 13 (arm64) and checks that Kramuri starts (`scripts/smoke-deb.sh`);
+4. publishes the release with these files and the notes in both languages.
+
+If any step fails, nothing is published: fix it, delete the tag (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`) and tag again.
+
+The asset names must stay exactly like this, otherwise the update check does not find the packages. GitHub computes the SHA-256 `digest` of every asset itself; Windows installations refuse to install a package without it or with a different checksum.
+
+## Release notes
+
+`scripts/release-notes.sh X.Y.Z` puts the version's section of `CHANGELOG.md` and of `CHANGELOG.de.md` into one body:
 
 ```markdown
 <!-- lang:en -->
@@ -26,7 +40,6 @@ Do not mark a normal release as pre-release or leave it as a draft: both are ign
 - …
 ```
 
-- One section per language, introduced by a `<!-- lang:xx -->` line (`en`, `de`). The markers are invisible on the GitHub page.
-- The UI shows its own language, else English, else the whole body.
-- Supported Markdown: headings, bullet and numbered lists, code blocks, paragraphs, `` `code` ``, `**bold**`, `[links](https://…)`. Anything else is shown as plain text.
+- The UI shows its own language, else English, else the whole body. The markers are invisible on the GitHub page.
+- Supported Markdown: headings, bullet and numbered lists, code blocks, paragraphs, `` `code` ``, `**bold**`, `[links](https://…)`.
 - Several skipped versions are shown together (newest first), so each release only describes its own changes.
