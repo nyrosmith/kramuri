@@ -138,6 +138,8 @@ pub struct FileDto {
     pub viewable_3d: bool,
     pub downloadable: bool,
     pub duplicates: Vec<Duplicate>,
+    /// The user ignored these duplicates (still listed, but not flagged).
+    pub duplicates_ignored: bool,
     /// Unreadable file or failed preview (see the library's problem list).
     pub problem: Option<FileProblem>,
 }
@@ -322,19 +324,33 @@ pub async fn detail(State(app): State<AppState>, Path(id): Path<i64>) -> ApiResu
     let mut files = Vec::new();
     for r in rows {
         let duplicates: Vec<Duplicate> = match &r.hash {
-            Some(h) => {
+            Some(h) if r.status == "present" => {
                 sqlx::query_as(
                     "SELECT o.id AS file_id, o.design_id, d.name AS design_name, l.name AS library_name, o.rel_path
                      FROM file o JOIN design d ON d.id = o.design_id JOIN library l ON l.id = o.library_id
-                     WHERE o.hash = ? AND o.design_id != ? ORDER BY d.name",
+                     WHERE o.hash = ? AND o.design_id != ? AND o.status = 'present' ORDER BY d.name",
                 )
                 .bind(h)
                 .bind(id)
                 .fetch_all(&app.db)
                 .await?
             }
-            None => Vec::new(),
+            _ => Vec::new(),
         };
+        let duplicates_ignored = !duplicates.is_empty()
+            && sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM duplicate_ignore WHERE hash = ? AND designs >= ?)",
+            )
+            .bind(&r.hash)
+            .bind(
+                1 + duplicates
+                    .iter()
+                    .map(|d| d.design_id)
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len() as i64,
+            )
+            .fetch_one(&app.db)
+            .await?;
         let problem = match (&r.error, r.preview_status.as_deref()) {
             (Some(e), _) => Some(("read", e.clone())),
             (None, Some("failed")) => {
@@ -373,6 +389,7 @@ pub async fn detail(State(app): State<AppState>, Path(id): Path<i64>) -> ApiResu
             viewable_3d,
             downloadable: present && online,
             duplicates,
+            duplicates_ignored,
             problem,
             id: r.id,
             path: absolute_path(&r.root_path, &r.rel_path),
@@ -760,8 +777,10 @@ pub async fn catalog(State(app): State<AppState>) -> ApiResult<Json<serde_json::
         .fetch_one(&app.db)
         .await?;
     let counts: std::collections::HashMap<String, i64> = counts.into_iter().collect();
+    let duplicate_groups = crate::duplicates::open_count(&app).await?;
     Ok(Json(json!({
         "missing_files": missing,
+        "duplicate_groups": duplicate_groups,
         "categories": reg.categories().iter().map(|c| json!({
             "id": c.id,
             "name_de": c.name_de,

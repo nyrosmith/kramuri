@@ -91,9 +91,12 @@ enum Skip {
 const CATEGORY_FILES: &str = "(f.status = 'present' OR NOT EXISTS
     (SELECT 1 FROM file g WHERE g.design_id = f.design_id AND g.status = 'present'))";
 
-const DUPLICATE: &str =
-    "EXISTS (SELECT 1 FROM file f JOIN file o ON o.hash = f.hash AND o.design_id != f.design_id
-    WHERE f.design_id = d.id AND f.hash IS NOT NULL)";
+/// Design `d` has a present duplicate the user has not ignored.
+const DUPLICATE: &str = concat!(
+    "EXISTS (SELECT 1 FROM file f WHERE f.design_id = d.id AND ",
+    crate::active_duplicate_sql!(),
+    ")"
+);
 
 struct Sql {
     clauses: Vec<String>,

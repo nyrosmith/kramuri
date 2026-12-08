@@ -123,6 +123,13 @@ async fn scan_locked(
         return Ok(report);
     }
     library::set_status(&app.db, lib.id, "online").await?;
+    let reloaded;
+    let lib = if crate::duplicates::prune_exclusions(app, lib).await? {
+        reloaded = library::get(&app.db, lib.id).await?;
+        &reloaded
+    } else {
+        lib
+    };
     if lib.init_phase == "registered" {
         library::set_phase(&app.db, lib.id, "inventory").await?;
     }
@@ -604,7 +611,7 @@ pub async fn remove_files(app: &App, file_ids: &[i64]) -> Result<()> {
         }
         tx.commit().await?;
     }
-    Ok(())
+    crate::duplicates::prune_ignores(&app.db).await
 }
 
 fn walk(

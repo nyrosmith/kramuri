@@ -10,6 +10,7 @@ import { CollectionPage, CollectionsPage } from './pages/Collections';
 import { SettingsPage } from './pages/Settings';
 import { TagsPage } from './pages/Tags';
 import { MissingPage } from './pages/Missing';
+import { DuplicatesPage } from './pages/Duplicates';
 import { I18nProvider } from './i18n';
 import { LoginPage } from './pages/Login';
 import { useSession } from './lib/hooks';
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
       { path: '/settings', element: <SettingsPage /> },
       { path: '/tags', element: <TagsPage /> },
       { path: '/missing', element: <MissingPage /> },
+      { path: '/duplicates', element: <DuplicatesPage /> },
     ],
   },
 ]);

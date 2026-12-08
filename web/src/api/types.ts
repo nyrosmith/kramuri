@@ -103,6 +103,8 @@ export interface FileInfo {
   viewable_3d: boolean;
   downloadable: boolean;
   duplicates: Duplicate[];
+  /** The user ignored these duplicates: listed, but not flagged. */
+  duplicates_ignored: boolean;
   /** Unreadable file or failed preview. */
   problem: { kind: 'read' | 'preview'; reason: string; acknowledged: boolean } | null;
 }
@@ -199,6 +201,8 @@ export interface Catalog {
   total: number;
   favorites: number;
   missing_files: number;
+  /** Open duplicate entries (sets of designs sharing content). */
+  duplicate_groups: number;
 }
 
 export interface Library {
@@ -416,4 +420,35 @@ export interface UpdateStatus {
   installing: boolean;
   install_error: string | null;
   repo_url: string;
+}
+
+export interface DuplicateDesign {
+  id: number;
+  name: string;
+  cover_file_id: number | null;
+  icon_category: string;
+  library_name: string;
+  managed: boolean;
+  /** Folder of the shared files ('' = library root). */
+  folder: string;
+  file_count: number;
+  shared_file_ids: number[];
+  /** Every file of the design is shared. */
+  full_copy: boolean;
+}
+
+export interface DuplicateEntry {
+  key: string;
+  hashes: string[];
+  files: { name: string; size: number }[];
+  wasted: number;
+  designs: DuplicateDesign[];
+}
+
+export interface DuplicateOverview {
+  total: number;
+  wasted: number;
+  open_total: number;
+  ignored_total: number;
+  entries: DuplicateEntry[];
 }

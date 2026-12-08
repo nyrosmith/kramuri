@@ -11,6 +11,7 @@ mod backups;
 mod collections;
 mod designs;
 mod diagnostics;
+mod duplicates;
 mod files;
 mod fs;
 mod import;
@@ -106,6 +107,10 @@ pub fn router(state: AppState) -> Router {
         .route("/files/{id}/download", get(files::download))
         .route("/files/{id}/view", get(files::view))
         .route("/files/{id}/open", post(local::open_file))
+        .route("/duplicates", get(duplicates::overview))
+        .route("/duplicates/ignore", post(duplicates::ignore))
+        .route("/duplicates/unignore", post(duplicates::unignore))
+        .route("/duplicates/remove", post(duplicates::remove))
         .route("/files/missing", get(relink::missing))
         .route("/files/missing/forget", post(relink::forget))
         .route("/files/{id}/candidates", get(relink::candidates))
