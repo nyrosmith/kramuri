@@ -134,7 +134,7 @@ impl FolderStrategies {
     }
 
     /// Effective strategy of a folder and the folder it is set on ("" = library default).
-    fn scope<'a>(&self, dir: &'a str) -> (&'a str, Strategy) {
+    pub fn scope<'a>(&self, dir: &'a str) -> (&'a str, Strategy) {
         let mut d = dir;
         loop {
             if let Some(s) = self.overrides.get(d) {
@@ -334,6 +334,82 @@ fn folder_name(dir: &str, library_name: &str) -> String {
     }
 }
 
+/// How a stored group key came about, for explaining a design to the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OriginKind {
+    /// A folder with its subfolders (project folder, tree or whole).
+    Tree,
+    /// One motif across the format folders of a pack.
+    Split,
+    /// Same file name stem in one folder.
+    Stem,
+    /// All files directly in one folder.
+    Folder,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyOrigin {
+    pub kind: OriginKind,
+    /// The folder as spelled on disk ("" = library root).
+    pub folder: String,
+    /// Shared file name stem (`Stem` only).
+    pub name: Option<String>,
+}
+
+/// Explains a stored group key using the path of one of its files (the key itself is
+/// normalized, the path keeps the original spelling).
+pub fn key_origin(key: &str, rel_path: &str) -> Option<KeyOrigin> {
+    let (prefix, body) = key.split_once(':')?;
+    let (dir, file) = split_rel(rel_path);
+    let mut ancestors = vec![dir];
+    let mut d = dir;
+    while !d.is_empty() {
+        d = parent(d);
+        ancestors.push(d);
+    }
+    let exact = |kind| {
+        ancestors
+            .iter()
+            .find(|a| normalize(a) == body)
+            .map(|a| KeyOrigin {
+                kind,
+                folder: a.to_string(),
+                name: None,
+            })
+    };
+    match prefix {
+        "t" => exact(OriginKind::Tree),
+        "f" => exact(OriginKind::Folder),
+        "s" => {
+            let rest = body.strip_prefix(&format!("{}/", normalize(dir)))?;
+            let s = stem(file);
+            let name = [Some(s), cad_export_base(s)]
+                .into_iter()
+                .flatten()
+                .find(|n| normalize(n) == rest)
+                .unwrap_or(rest);
+            Some(KeyOrigin {
+                kind: OriginKind::Stem,
+                folder: dir.to_string(),
+                name: Some(name.to_string()),
+            })
+        }
+        // The split folder is a proper ancestor of the file's folder (the format folder
+        // lies in between); format folders reduce to their item name in the key.
+        "p" => ancestors
+            .iter()
+            .skip(1)
+            .find(|a| body.starts_with(&format!("{}/", normalize(a))))
+            .map(|a| KeyOrigin {
+                kind: OriginKind::Split,
+                folder: a.to_string(),
+                name: None,
+            }),
+        _ => None,
+    }
+}
+
 /// Group key in the managed library: files live under `<design-id>/...`.
 pub fn managed_group_key(rel_path: &str) -> (String, Option<i64>) {
     let first = rel_path.split('/').next().unwrap_or("");
@@ -516,5 +592,45 @@ mod tests {
         let a = group_key(&s, "Schl\u{fc}ssel.svg", "lib");
         let b = group_key(&s, "schlu\u{308}ssel.png", "lib");
         assert_eq!(a.key, b.key);
+    }
+
+    #[test]
+    fn key_origin_explains_stored_keys() {
+        let mut s = strategies(
+            Strategy::Auto,
+            &[("Lose", Strategy::Stem), ("Ganz", Strategy::Whole)],
+        );
+        let mut files = vec![
+            "Lose/Fuchs.svg".to_string(),
+            "Lose/Fuchs.lbrn2".to_string(),
+            "Lose/Box-Body.stl".to_string(),
+            "Lose/Box.FCStd".to_string(),
+            "Ganz/Sub/a.svg".to_string(),
+        ];
+        for i in 1..=16 {
+            files.push(format!(
+                "Fathers Day/FATHER_S DAY AI/FATHER_S DAY/FATHER_S DAY ({i}).ai"
+            ));
+            files.push(format!(
+                "Fathers Day/FATHER_S DAY DXF/FATHER_S DAY ({i}).dxf"
+            ));
+        }
+        files.iter().for_each(|f| s.note_file(f));
+        let origin = |p: &str| key_origin(&group_key(&s, p, "lib").key, p).unwrap();
+
+        let o = origin("Lose/Fuchs.svg");
+        assert_eq!((o.kind, o.folder.as_str()), (OriginKind::Stem, "Lose"));
+        assert_eq!(o.name.as_deref(), Some("Fuchs"));
+        assert_eq!(origin("Lose/Box-Body.stl").name.as_deref(), Some("Box"));
+        let o = origin("Ganz/Sub/a.svg");
+        assert_eq!((o.kind, o.folder.as_str()), (OriginKind::Tree, "Ganz"));
+        let o = origin("Fathers Day/FATHER_S DAY DXF/FATHER_S DAY (3).dxf");
+        assert_eq!(
+            (o.kind, o.folder.as_str()),
+            (OriginKind::Split, "Fathers Day")
+        );
+        let o = key_origin("f:a/b", "A/B/x.svg").unwrap();
+        assert_eq!((o.kind, o.folder.as_str()), (OriginKind::Folder, "A/B"));
+        assert_eq!(key_origin("m:12", "12/x.svg"), None);
     }
 }

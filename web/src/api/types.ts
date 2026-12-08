@@ -124,8 +124,59 @@ export interface DesignDetail {
   auto_tags: string[];
   collections: { id: number; name: string }[];
   files: FileInfo[];
+  /** Why these files form a design. */
+  origin: DesignOrigin;
   created_at: number;
   updated_at: number;
+}
+
+export interface DesignOrigin {
+  /** Automatic grouping (`tree` … `folder`), all files by hand, or uploaded. */
+  kind: 'tree' | 'split' | 'stem' | 'folder' | 'manual' | 'managed';
+  library_id: number | null;
+  /** Folder of the rule's result ("" = library root). */
+  folder: string;
+  /** Shared file name (`stem`). */
+  name: string | null;
+  strategy: Grouping | null;
+  /** Folder the strategy is set on; null = library default. */
+  rule_folder: string | null;
+  manual_files: number;
+}
+
+export interface Neighbour {
+  id: number;
+  name: string;
+  cover_file_id: number | null;
+  icon_category: string;
+  file_count: number;
+  updated_at: number;
+  relation: 'same' | 'child' | 'parent' | 'sibling';
+  /** The neighbour's folder ("" = library root). */
+  folder: string;
+  /** Name similar to the design's name. */
+  similar: boolean;
+}
+
+export interface SplitPreview {
+  by_name: { name: string; file_ids: number[] }[];
+}
+
+export interface FolderDiffGroup {
+  name: string;
+  design_id: number | null;
+  files: number;
+  sample: string[];
+  changed: boolean;
+}
+
+export interface FolderDiff {
+  before: FolderDiffGroup[];
+  after: FolderDiffGroup[];
+  before_total: number;
+  after_total: number;
+  changed_files: number;
+  manual_files: number;
 }
 
 export interface Category {

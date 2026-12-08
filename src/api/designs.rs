@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::design;
 use crate::error::{ApiError, ApiResult};
 use crate::handlers;
+use crate::library::grouping::{self, Strategy};
 use crate::preview::cover;
 use crate::registry::registry;
 use crate::search::engine::{self, USER_ID};
@@ -77,8 +78,27 @@ pub struct Detail {
     pub auto_tags: Vec<String>,
     pub collections: Vec<CollectionRef>,
     pub files: Vec<FileDto>,
+    /// Why these files form a design (for explaining and correcting the grouping).
+    pub origin: Origin,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+#[derive(Serialize)]
+pub struct Origin {
+    /// `tree`, `split`, `stem`, `folder` (automatic grouping), `manual` (all files
+    /// assigned by hand) or `managed` (uploaded).
+    pub kind: &'static str,
+    pub library_id: Option<i64>,
+    /// Folder of the rule's result ("" = library root).
+    pub folder: String,
+    /// Shared file name (`stem`).
+    pub name: Option<String>,
+    /// Strategy that produced the key.
+    pub strategy: Option<Strategy>,
+    /// Folder the strategy is set on; `None` = library default.
+    pub rule_folder: Option<String>,
+    pub manual_files: usize,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -161,6 +181,67 @@ struct FileRow {
     preview_status: Option<String>,
     preview_reason: Option<String>,
     preview_origin: Option<String>,
+    group_key: String,
+}
+
+/// Explains a design from its files: the most common automatic group key of external files,
+/// with the strategy that applies to its folder.
+async fn origin(app: &AppState, rows: &[FileRow]) -> ApiResult<Origin> {
+    let manual_files = rows.iter().filter(|r| r.assignment == "manual").count();
+    let mut out = Origin {
+        kind: "manual",
+        library_id: None,
+        folder: String::new(),
+        name: None,
+        strategy: None,
+        rule_folder: None,
+        manual_files,
+    };
+    let external: Vec<&FileRow> = rows
+        .iter()
+        .filter(|r| r.library_kind == "external")
+        .collect();
+    if external.is_empty() {
+        out.kind = if rows.is_empty() { "manual" } else { "managed" };
+        return Ok(out);
+    }
+    let mut counts: Vec<((i64, &str), usize)> = Vec::new();
+    for r in external.iter().filter(|r| r.assignment == "auto") {
+        let k = (r.library_id, r.group_key.as_str());
+        match counts.iter_mut().find(|(x, _)| *x == k) {
+            Some((_, n)) => *n += 1,
+            None => counts.push((k, 1)),
+        }
+    }
+    let Some(((lib_id, key), _)) = counts.into_iter().max_by_key(|(_, n)| *n) else {
+        out.library_id = Some(external[0].library_id);
+        return Ok(out);
+    };
+    out.library_id = Some(lib_id);
+    let anchor = external
+        .iter()
+        .find(|r| r.library_id == lib_id && r.group_key == key)
+        .expect("key comes from these files");
+    let Some(o) = grouping::key_origin(key, &anchor.rel_path) else {
+        return Ok(out);
+    };
+    let lib = crate::library::get(&app.db, lib_id).await?;
+    let strategies = crate::library::folder_overrides(&app.db, &lib).await?;
+    let (rule, strategy) = strategies.scope(grouping::split_rel(&anchor.rel_path).0);
+    out.kind = match o.kind {
+        grouping::OriginKind::Tree => "tree",
+        grouping::OriginKind::Split => "split",
+        grouping::OriginKind::Stem => "stem",
+        grouping::OriginKind::Folder => "folder",
+    };
+    out.folder = o.folder;
+    out.name = o.name;
+    out.strategy = Some(strategy);
+    out.rule_folder = strategies
+        .overrides
+        .contains_key(rule)
+        .then(|| rule.to_string());
+    Ok(out)
 }
 
 /// `root/rel` as the OS shows it; the managed library's root may be relative to the
@@ -222,7 +303,8 @@ pub async fn detail(State(app): State<AppState>, Path(id): Path<i64>) -> ApiResu
         "SELECT f.id, f.rel_path, f.library_id, l.name AS library_name, l.kind AS library_kind, l.root_path,
                 l.status AS library_status, f.size, f.mtime, f.hash, f.file_type, f.category, f.metadata,
                 f.status, f.missing_since, f.assignment, f.error,
-                p.status AS preview_status, p.reason AS preview_reason, p.origin AS preview_origin
+                p.status AS preview_status, p.reason AS preview_reason, p.origin AS preview_origin,
+                f.group_key
          FROM file f JOIN library l ON l.id = f.library_id LEFT JOIN preview p ON p.file_id = f.id
          WHERE f.design_id = ?",
     )
@@ -235,6 +317,7 @@ pub async fn detail(State(app): State<AppState>, Path(id): Path<i64>) -> ApiResu
             .then_with(|| crate::design::natural_cmp(&a.rel_path, &b.rel_path))
             .then(a.id.cmp(&b.id))
     });
+    let origin = origin(&app, &rows).await?;
     let reg = registry();
     let mut files = Vec::new();
     for r in rows {
@@ -336,6 +419,7 @@ pub async fn detail(State(app): State<AppState>, Path(id): Path<i64>) -> ApiResu
         auto_tags,
         collections,
         files,
+        origin,
         created_at,
         updated_at,
     }))
@@ -447,9 +531,13 @@ pub async fn merge(
 
 #[derive(Deserialize)]
 pub struct SplitRequest {
+    #[serde(default)]
     pub file_ids: Vec<i64>,
     #[serde(default)]
     pub each: bool,
+    /// One new design per group; when the groups cover the whole design, the first group
+    /// stays. Takes precedence over `file_ids`/`each`.
+    pub groups: Option<Vec<Vec<i64>>>,
 }
 
 pub async fn split(
@@ -457,10 +545,170 @@ pub async fn split(
     Path(id): Path<i64>,
     Json(req): Json<SplitRequest>,
 ) -> ApiResult<Json<serde_json::Value>> {
-    let created = design::split(&app, id, &req.file_ids, req.each)
-        .await
-        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let created = match &req.groups {
+        Some(groups) => design::split_groups(&app, id, groups).await,
+        None => design::split(&app, id, &req.file_ids, req.each).await,
+    }
+    .map_err(|e| ApiError::bad_request(e.to_string()))?;
     Ok(Json(json!({ "design_ids": created })))
+}
+
+#[derive(Serialize)]
+pub struct Neighbour {
+    pub id: i64,
+    pub name: String,
+    pub cover_file_id: Option<i64>,
+    pub icon_category: String,
+    pub file_count: i64,
+    pub updated_at: i64,
+    pub relation: design::Relation,
+    /// The neighbour's folder ("" = library root).
+    pub folder: String,
+    /// Name similar to this design's name.
+    pub similar: bool,
+}
+
+/// Designs at most one folder away (same folder, subfolders, parent, siblings) in the
+/// library holding most of this design's files: candidates for merging. Similar names
+/// first, then by distance.
+pub async fn neighbours(
+    State(app): State<AppState>,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<Vec<Neighbour>>> {
+    let name: String = sqlx::query_scalar("SELECT name FROM design WHERE id = ?")
+        .bind(id)
+        .fetch_one(&app.db)
+        .await?;
+    let own: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT f.library_id, f.rel_path FROM file f JOIN library l ON l.id = f.library_id
+         WHERE f.design_id = ? AND l.kind = 'external'",
+    )
+    .bind(id)
+    .fetch_all(&app.db)
+    .await?;
+    let mut counts: std::collections::HashMap<i64, usize> = Default::default();
+    own.iter()
+        .for_each(|(l, _)| *counts.entry(*l).or_default() += 1);
+    let Some((&lib, _)) = counts.iter().max_by_key(|(l, n)| (**n, -**l)) else {
+        return Ok(Json(Vec::new()));
+    };
+    let base = design::common_dir(
+        own.iter()
+            .filter(|(l, _)| *l == lib)
+            .map(|(_, p)| p.as_str()),
+    );
+    // Everything below the parent folder (the whole library at the top levels).
+    let scope = if base.is_empty() {
+        String::new()
+    } else {
+        grouping::parent(&base).to_string()
+    };
+    let rows: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT design_id, rel_path FROM file
+         WHERE library_id = ?1 AND design_id != ?2 AND status = 'present'
+           AND (?3 = '' OR substr(rel_path, 1, length(?3) + 1) = ?3 || '/')",
+    )
+    .bind(lib)
+    .bind(id)
+    .bind(&scope)
+    .fetch_all(&app.db)
+    .await?;
+    // Folder of each design from its files below the parent folder (a design that also
+    // spans other folders is judged on the part here).
+    let mut by_design: std::collections::BTreeMap<i64, Vec<&str>> = Default::default();
+    for (did, p) in &rows {
+        by_design.entry(*did).or_default().push(p);
+    }
+    let mut found = Vec::new();
+    for (did, paths) in by_design {
+        let folder = design::common_dir(paths);
+        let Some(relation) = design::relation(&base, &folder) else {
+            continue;
+        };
+        let (dname, updated_at, file_count): (String, i64, i64) = sqlx::query_as(
+            "SELECT d.name, d.updated_at, (SELECT COUNT(*) FROM file WHERE design_id = d.id)
+             FROM design d WHERE d.id = ?",
+        )
+        .bind(did)
+        .fetch_one(&app.db)
+        .await?;
+        found.push((did, dname, updated_at, file_count, relation, folder));
+    }
+    let ids: Vec<i64> = found.iter().map(|f| f.0).collect();
+    let mut visuals = cover::visuals(&app.db, &ids).await?;
+    let mut out: Vec<Neighbour> = found
+        .into_iter()
+        .map(|(did, dname, updated_at, file_count, relation, folder)| {
+            let v = visuals.remove(&did);
+            Neighbour {
+                similar: crate::library::auto::similar_names(&name, &dname),
+                id: did,
+                name: dname,
+                cover_file_id: v.as_ref().and_then(|v| v.cover_file_id),
+                icon_category: v.map(|v| v.icon_category).unwrap_or_else(|| "other".into()),
+                file_count,
+                updated_at,
+                relation,
+                folder,
+            }
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        b.similar
+            .cmp(&a.similar)
+            .then(a.relation.cmp(&b.relation))
+            .then_with(|| design::natural_cmp(&a.name, &b.name))
+    });
+    out.truncate(60);
+    Ok(Json(out))
+}
+
+/// Suggested split "by file name" (see `design::split_by_name`).
+pub async fn split_preview(
+    State(app): State<AppState>,
+    Path(id): Path<i64>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let files: Vec<(i64, String)> =
+        sqlx::query_as("SELECT id, rel_path FROM file WHERE design_id = ? ORDER BY rel_path")
+            .bind(id)
+            .fetch_all(&app.db)
+            .await?;
+    if files.is_empty() {
+        return Err(ApiError::NotFound);
+    }
+    Ok(Json(json!({ "by_name": design::split_by_name(&files) })))
+}
+
+#[derive(Deserialize)]
+pub struct UnpinRequest {
+    pub file_ids: Vec<i64>,
+}
+
+/// Hands manually assigned files back to automatic grouping. Answers with the design the
+/// first file belongs to afterwards (this design may be gone).
+pub async fn unpin(
+    State(app): State<AppState>,
+    Path(id): Path<i64>,
+    Json(req): Json<UnpinRequest>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let Some(&first) = req.file_ids.first() else {
+        return Err(ApiError::bad_request("select at least one file"));
+    };
+    let app2 = app.clone();
+    crate::state::detached(async move {
+        let _scan = app2
+            .indexer
+            .lock_scans(format!("unpin files of design {id}"))
+            .await;
+        design::unpin(&app2, id, &req.file_ids).await
+    })
+    .await
+    .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let design_id: Option<i64> = sqlx::query_scalar("SELECT design_id FROM file WHERE id = ?")
+        .bind(first)
+        .fetch_optional(&app.db)
+        .await?;
+    Ok(Json(json!({ "design_id": design_id })))
 }
 
 pub async fn set_favorite(

@@ -399,3 +399,141 @@ async fn auto_detects_projects_and_folder_corrections_stick() {
         .await;
     assert_eq!(resp.status(), 400);
 }
+
+#[tokio::test]
+async fn fix_dialog_origin_diff_split_and_unpin() {
+    let app = TestApp::new().await;
+    let root = app.lib_dir("lib");
+    for f in ["fuchs.svg", "Fuchs.lbrn2", "hase.svg", "hase_3mm.dxf"] {
+        write(&root.join(format!("Mix/{f}")), f.as_bytes());
+    }
+    let lib = app.add_library("lib", &root, Strategy::Auto).await;
+    app.scan(lib).await;
+    let mix = app.design_of("Mix/fuchs.svg").await;
+    assert_eq!(app.design_of("Mix/hase.svg").await, mix);
+
+    // Why: project folder under the library default.
+    let d = app.get_json(&format!("/api/designs/{mix}")).await;
+    assert_eq!(d["origin"]["kind"], "tree");
+    assert_eq!(d["origin"]["folder"], "Mix");
+    assert_eq!(d["origin"]["strategy"], "auto");
+    assert!(d["origin"]["rule_folder"].is_null());
+
+    // Before/after for "by file name" on the folder; nothing is written.
+    let resp = app
+        .request(
+            Request::post(format!("/api/libraries/{lib}/folder-grouping/diff"))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"folder":"Mix","grouping":"stem"}"#))
+                .unwrap(),
+        )
+        .await;
+    assert!(resp.status().is_success());
+    let diff = common::body_json(resp).await;
+    assert_eq!(diff["before_total"], 1);
+    assert_eq!(diff["after_total"], 3);
+    assert_eq!(diff["before"][0]["changed"], true);
+    assert_eq!(app.design_of("Mix/hase.svg").await, mix);
+
+    // Split suggestion by name: thickness and case ignored.
+    let s = app
+        .get_json(&format!("/api/designs/{mix}/split-preview"))
+        .await;
+    let groups = s["by_name"].as_array().unwrap();
+    assert_eq!(groups.len(), 2);
+    let ids: Vec<Vec<i64>> = groups
+        .iter()
+        .map(|g| {
+            g["file_ids"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_i64().unwrap())
+                .collect()
+        })
+        .collect();
+    let resp = app
+        .request(
+            Request::post(format!("/api/designs/{mix}/split"))
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::json!({ "groups": ids }).to_string()))
+                .unwrap(),
+        )
+        .await;
+    assert!(resp.status().is_success());
+    let fuchs = app.design_of("Mix/fuchs.svg").await;
+    let hase = app.design_of("Mix/hase.svg").await;
+    assert_ne!(fuchs, hase);
+    assert!(fuchs == mix || hase == mix);
+    assert_eq!(app.design_of("Mix/hase_3mm.dxf").await, hase);
+
+    // Back to automatic: the hare files rejoin the project folder design.
+    let moved = if hase == mix { fuchs } else { hase };
+    let moved_files: Vec<i64> = if moved == hase {
+        vec![
+            app.file_id("Mix/hase.svg").await,
+            app.file_id("Mix/hase_3mm.dxf").await,
+        ]
+    } else {
+        vec![
+            app.file_id("Mix/fuchs.svg").await,
+            app.file_id("Mix/Fuchs.lbrn2").await,
+        ]
+    };
+    let resp = app
+        .request(
+            Request::post(format!("/api/designs/{moved}/unpin"))
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({ "file_ids": moved_files }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await;
+    assert!(resp.status().is_success());
+    assert_eq!(common::body_json(resp).await["design_id"], mix);
+    assert_eq!(app.design_of("Mix/hase.svg").await, mix);
+    assert_eq!(app.design_of("Mix/fuchs.svg").await, mix);
+}
+
+#[tokio::test]
+async fn neighbours_within_one_folder_similar_names_first() {
+    let app = TestApp::new().await;
+    let root = app.lib_dir("lib");
+    for f in [
+        "Tiere/Fuchs/fuchs.svg",
+        "Tiere/Fuchs/Fotos/1.jpg",
+        "Tiere/fuchs-anleitung.pdf",
+        "Tiere/Hase/hase.svg",
+        "Tiere/Hase/Fotos/2.jpg",
+        "Andere/fuchs.dxf",
+    ] {
+        write(&root.join(f), f.as_bytes());
+    }
+    let lib = app.add_library("lib", &root, Strategy::Stem).await;
+    app.scan(lib).await;
+    let fuchs = app.design_of("Tiere/Fuchs/fuchs.svg").await;
+    let n = app
+        .get_json(&format!("/api/designs/{fuchs}/neighbours"))
+        .await;
+    let got: Vec<(String, String, bool)> = n
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| {
+            (
+                x["folder"].as_str().unwrap().to_string(),
+                x["relation"].as_str().unwrap().to_string(),
+                x["similar"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("Tiere".into(), "parent".into(), true),
+            ("Tiere/Fuchs/Fotos".into(), "child".into(), false),
+            ("Tiere/Hase".into(), "sibling".into(), false),
+        ]
+    );
+}

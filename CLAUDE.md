@@ -8,7 +8,7 @@ Kramuri is a self-hosted file manager for maker files (laser, 3D printing, CAD).
 
 - Backend: single crate in the repo root (lib + bin), `src/`. Rust edition 2024, MSRV 1.85.
 - Frontend: `web/` (React 19, TypeScript, Vite, react-router, TanStack Query, three.js, CSS Modules). `build.rs` makes sure `web/dist` exists; rust-embed embeds it.
-- Design decisions with context and alternatives: `docs/decisions.md` (D1–D32). Read the relevant entry before changing an area; add a new entry for new decisions.
+- Design decisions with context and alternatives: `docs/decisions.md` (D1–D33). Read the relevant entry before changing an area; add a new entry for new decisions.
 - Other docs: `docs/theming.md`, `docs/manifest.md`, `docs/backup.md`, `docs/format-verification.md`, `docs/releasing.md`. User-facing changes go into `CHANGELOG.md` (English, Keep a Changelog) **and** `CHANGELOG.de.md` (same entries in German); the release notes are generated from both.
 
 ## Layout
