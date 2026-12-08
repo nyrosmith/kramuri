@@ -24,6 +24,7 @@ mod storage;
 mod tags;
 mod tokens;
 mod transfer;
+mod update;
 
 pub fn router(state: AppState) -> Router {
     let api = Router::new()
@@ -48,6 +49,10 @@ pub fn router(state: AppState) -> Router {
         .route("/backups/settings", put(backups::set_settings))
         .route("/backups/{name}", get(backups::download))
         .route("/client-error", post(diagnostics::client_error))
+        .route("/update", get(update::get))
+        .route("/update/check", post(update::check))
+        .route("/update/settings", put(update::set_settings))
+        .route("/update/install", post(update::install))
         .route("/storage", get(storage::get))
         .route("/storage/{kind}", put(storage::set))
         .route("/libraries", get(libraries::list).post(libraries::create))

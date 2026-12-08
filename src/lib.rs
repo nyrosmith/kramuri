@@ -21,6 +21,7 @@ pub mod snapshot;
 pub mod state;
 pub mod storage;
 pub mod tags;
+pub mod update;
 pub mod web;
 
 use std::sync::Arc;
@@ -67,6 +68,7 @@ pub async fn init(cfg: Config) -> Result<AppState> {
         indexer: indexer::Indexer::new(),
         search: Arc::new(fts),
         env_password_hash: std::sync::OnceLock::new(),
+        update: update::Updater::default(),
     });
     data_migrations::run(&app).await?;
     preview::follow_preview_dir(&app).await?;

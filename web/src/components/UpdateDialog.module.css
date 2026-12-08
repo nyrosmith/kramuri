@@ -1,0 +1,97 @@
+/* Sidebar notice: quiet card with an accent edge, not a full-width banner. */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid var(--color-border);
+  border-left: calc(var(--size-border) * 3) solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-tight);
+}
+
+.noticeText {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.noticeActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.callout {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+}
+
+.howto pre,
+.notes pre {
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+.releases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.release {
+  padding: var(--space-3);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.releaseHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+summary.releaseHead {
+  cursor: pointer;
+}
+
+.version {
+  font-weight: var(--font-weight-bold);
+}
+
+.notes {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.notes h3,
+.notes h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.notes ul,
+.notes ol {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-5);
+}
+
+.notes li + li {
+  margin-top: var(--space-1);
+}
+
+.notes code {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}

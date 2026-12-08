@@ -28,10 +28,13 @@ Then open <http://localhost:8080> and add the folders `/libraries/laser` and `/l
 - All data lives in the `/data` volume (see [Backup](backup.md)).
 - The image runs as a user with UID 1000; mounted folders must be readable for it.
 - For access over the internet, put a reverse proxy with HTTPS in front and set a password.
+- Updates: Kramuri shows a notice with the release notes when a new release is out, but cannot replace itself inside a container. Run `git pull`, rebuild the image and start the container again with the same volumes; the data in `/data` is migrated on start.
 
 ## Windows
 
 Download `kramuri-<version>-windows-x64.zip` from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest). It contains the folder `Kramuri` with `kramuri.exe` (web UI embedded, no installation), `kramuri.toml.example` (example configuration) and `README.txt` (short guide). A double click starts Kramuri and opens the browser; data is stored in `data` next to the exe. To update, extract a new ZIP over the existing folder; `data` is not part of the ZIP and stays untouched.
+
+Updates: Kramuri checks GitHub once a day for new releases and shows a notice with the release notes in the sidebar. "Update now" backs up the database, downloads the new package, verifies its SHA-256 checksum, replaces `kramuri.exe` and restarts. The previous program stays as `kramuri.exe.old` until the next start (rename it back if the new version does not start). Updating by hand still works as described above.
 
 To build the ZIP yourself: `scripts/build-windows.sh` cross-builds on Linux (needs `mingw-w64`) and writes `dist/kramuri-<version>-windows-x64.zip`.
 
@@ -65,6 +68,7 @@ Configuration via environment variables, optionally also via a TOML file (`KRAMU
 | `KRAMURI_ZIP_MAX_ENTRIES` | `10000` | ZIP import: max. number of entries |
 | `KRAMURI_ZIP_MAX_RATIO` | `200` | ZIP import: max. compression ratio per entry |
 | `KRAMURI_SESSION_DAYS` | `30` | Validity of a login |
+| `KRAMURI_UPDATE_CHECK` | – (on) | Daily check for new releases on GitHub (`true`/`false`). Unset: switchable under Settings → Updates; set: the setting is locked. |
 | `KRAMURI_LOG` | `info` | Log level (`error`, `warn`, `info`, `debug`, or filters such as `kramuri=debug`). Logs go to the console and to `<data dir>/logs` (one file per day, kept 14 days). A diagnostics package with logs and state is available under Settings → Maintenance. |
 
 Command line: `--port`, `--bind`, `--data-dir`, `--preview-dir`, `--upload-dir`, `--config`, `--no-browser` (take precedence over environment variables), `kramuri --help`. Further commands: `kramuri backup <target.db>` (consistent backup while running), `kramuri --version`.

@@ -29,8 +29,12 @@ quick-xml = "0.37"
 rand = "0.9"
 resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
 rust-embed = { version = "8", features = ["include-exclude"] }
+# TLS for the update check (ureq): ring instead of aws-lc-rs, which would need cmake/nasm
+# for the Windows cross-build.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "signal", "sync", "time", "process", "io-util"] }
@@ -41,6 +45,7 @@ tracing = "0.1"
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1"
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 walkdir = "2"
 webp = { version = "0.3", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }

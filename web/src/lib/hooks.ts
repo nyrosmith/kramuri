@@ -10,6 +10,7 @@ import type {
   SearchResponse,
   Session,
   TagCount,
+  UpdateStatus,
 } from '../api/types';
 
 export const PAGE_SIZE = 60;
@@ -35,6 +36,17 @@ export function useSetUserSettings() {
     const next = await api.put<UserSettings>('/settings', patch);
     qc.setQueryData(['settings'], next);
   };
+}
+
+/** Update check result; refreshed hourly (the server checks GitHub once a day), every
+ *  second while a check or an installation runs. */
+export function useUpdate() {
+  return useQuery({
+    queryKey: ['update'],
+    queryFn: () => api.get<UpdateStatus>('/update'),
+    staleTime: 3600_000,
+    refetchInterval: (q) => (q.state.data?.checking ? 1000 : 3600_000),
+  });
 }
 
 export function useInfo() {

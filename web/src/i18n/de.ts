@@ -530,6 +530,36 @@ export const de = {
   'storage.locked': 'in kramuri.toml bzw. Umgebung festgelegt',
   'settings.reprocessAll': 'Alle Vorschauen neu erzeugen',
   'settings.reprocessQueued': '{count} Dateien eingeplant',
+  'update.section': 'Updates',
+  'update.auto': 'Täglich nach neuen Versionen suchen',
+  'update.autoHint':
+    'Fragt einmal am Tag bei GitHub nach neuen Versionen. Dabei werden keine Daten über diese Installation übertragen.',
+  'update.locked': 'Durch die Konfiguration festgelegt (KRAMURI_UPDATE_CHECK).',
+  'update.checkNow': 'Jetzt prüfen',
+  'update.checking': 'Prüfe …',
+  'update.upToDate': 'Kramuri ist aktuell.',
+  'update.lastCheck': 'Zuletzt geprüft: {date}',
+  'update.checkFailed': 'Prüfung fehlgeschlagen: {error}',
+  'update.available': 'Version {version} verfügbar',
+  'update.details': 'Details',
+  'update.dismiss': 'Für diese Version ausblenden',
+  'update.title': 'Kramuri {version}',
+  'update.current': 'Installiert: {current} · Neu: {latest}',
+  'update.onGithub': 'Auf GitHub ansehen',
+  'update.install': 'Jetzt aktualisieren',
+  'update.installConfirm': 'Aktualisieren und neu starten',
+  'update.confirmText':
+    'Kramuri legt zuerst eine Sicherung der Datenbank an, lädt dann die neue Version herunter, prüft sie und startet neu. Deine Daten bleiben erhalten. Das dauert meist unter einer Minute.',
+  'update.installing':
+    'Update läuft … Kramuri startet gleich neu und die Seite lädt sich danach selbst. Bitte das Konsolenfenster nicht schließen.',
+  'update.timeout':
+    'Der Neustart dauert ungewöhnlich lange. Prüfe das Konsolenfenster und lade die Seite dann neu. Falls die neue Version nicht startet: kramuri.exe.old in kramuri.exe umbenennen.',
+  'update.noPackage':
+    'Für diese Version gibt es kein prüfbares Windows-Paket. Bitte manuell von GitHub laden.',
+  'update.dockerHint':
+    'Im Container kann sich Kramuri nicht selbst aktualisieren. Baue das Image neu und starte den Container mit denselben Volumes neu:',
+  'update.manualHint': 'Lade die neue Version von der Release-Seite auf GitHub.',
+  'update.noNotes': 'Keine Release Notes vorhanden.',
   'settings.about': 'Über Kramuri',
   'settings.version': 'Version {version} ({commit})',
   'settings.themeProblems': 'Theme geladen, Hinweise:',

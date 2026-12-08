@@ -529,6 +529,36 @@ export const en: Dict = {
   'storage.locked': 'set in kramuri.toml or the environment',
   'settings.reprocessAll': 'Regenerate all previews',
   'settings.reprocessQueued': '{count} files queued',
+  'update.section': 'Updates',
+  'update.auto': 'Check for new versions daily',
+  'update.autoHint':
+    'Asks GitHub once a day for new versions. No data about this installation is sent.',
+  'update.locked': 'Set by the configuration (KRAMURI_UPDATE_CHECK).',
+  'update.checkNow': 'Check now',
+  'update.checking': 'Checking …',
+  'update.upToDate': 'Kramuri is up to date.',
+  'update.lastCheck': 'Last checked: {date}',
+  'update.checkFailed': 'Check failed: {error}',
+  'update.available': 'Version {version} available',
+  'update.details': 'Details',
+  'update.dismiss': 'Hide for this version',
+  'update.title': 'Kramuri {version}',
+  'update.current': 'Installed: {current} · New: {latest}',
+  'update.onGithub': 'View on GitHub',
+  'update.install': 'Update now',
+  'update.installConfirm': 'Update and restart',
+  'update.confirmText':
+    'Kramuri first backs up the database, then downloads the new version, verifies it and restarts. Your data is kept. This usually takes less than a minute.',
+  'update.installing':
+    'Updating … Kramuri restarts shortly and this page reloads by itself. Please do not close the console window.',
+  'update.timeout':
+    'The restart is taking unusually long. Check the console window, then reload the page. If the new version does not start: rename kramuri.exe.old to kramuri.exe.',
+  'update.noPackage':
+    'There is no verifiable Windows package for this version. Please download it from GitHub.',
+  'update.dockerHint':
+    'Inside a container Kramuri cannot update itself. Rebuild the image and restart the container with the same volumes:',
+  'update.manualHint': 'Download the new version from the release page on GitHub.',
+  'update.noNotes': 'No release notes.',
   'settings.about': 'About Kramuri',
   'settings.version': 'Version {version} ({commit})',
   'settings.themeProblems': 'Theme loaded with notes:',

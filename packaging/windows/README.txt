@@ -53,6 +53,14 @@ ZIP to your bug report. The logs are also in data\logs.
 
 Updating
 --------
+Kramuri checks GitHub once a day for new versions (Settings -> Updates; it
+can be switched off there). When one is available, the sidebar shows a
+notice with the release notes; "Update now" backs up the database, downloads
+and verifies the new version and restarts Kramuri. The previous program is
+kept as kramuri.exe.old until the next start: if the new version does not
+start, delete kramuri.exe and rename kramuri.exe.old to kramuri.exe.
+
+To update by hand:
 1. Quit Kramuri (close the black window).
 2. Extract the new ZIP to the same place as the old one so that the folder
    "Kramuri" is overwritten ("Replace the files"). The folder "data" and
