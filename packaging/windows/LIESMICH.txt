@@ -1,0 +1,66 @@
+Kramuri für Windows
+===================
+
+Starten
+-------
+1. Den ganzen Ordner irgendwohin kopieren, wo du schreiben darfst
+   (z. B. C:\Users\<Name>\Kramuri). Nicht direkt vom USB-Stick starten.
+2. kramuri.exe doppelklicken.
+   - Windows SmartScreen meldet evtl. "Unbekannter Herausgeber":
+     "Weitere Informationen" -> "Trotzdem ausführen".
+   - Fragt die Windows-Firewall nach Netzwerkzugriff: "Abbrechen" reicht,
+     solange nur dieser PC Kramuri benutzt.
+3. Der Browser öffnet sich mit Kramuri. Falls nicht: die Adresse aus dem
+   schwarzen Fenster (z. B. http://localhost:8080) im Browser öffnen.
+4. Unter "Libraries" -> "Library hinzufügen" deinen Ordner mit Laser-,
+   3D-Druck- und CAD-Dateien auswählen. Kramuri liest ihn nur, verändert
+   dort nichts.
+
+Das schwarze Fenster muss offen bleiben, solange du Kramuri benutzt.
+Beenden: Fenster schließen oder darin Strg+C drücken.
+
+Port ändern
+-----------
+Ist der Port 8080 belegt, nimmt Kramuri automatisch den nächsten freien
+(die Adresse steht im Fenster). Festen Port wählen:
+  - kramuri.toml.beispiel in kramuri.toml umbenennen und bei "bind" den
+    Port eintragen (Raute am Zeilenanfang entfernen), oder
+  - in der Eingabeaufforderung: kramuri.exe --port 9000
+Alle Optionen: kramuri.exe --help
+
+Daten
+-----
+Alles, was Kramuri speichert, liegt im Ordner "data" neben kramuri.exe
+(Datenbank, Vorschaubilder, hochgeladene Dateien). Tags, Collections und
+Zuordnungen stehen in der Datenbank: Einstellungen -> Sicherung ->
+"Jetzt sichern" (oder automatisch, z. B. täglich auf das NAS).
+Wiederherstellen: Kramuri beenden, Sicherung als data\kramuri.db ablegen,
+Kramuri starten.
+
+Vorschaubilder und Uploads auf dem NAS
+--------------------------------------
+Vorschaubilder und hochgeladene Dateien können viel Platz brauchen und
+lassen sich unter Einstellungen -> Speicherorte (oder in kramuri.toml:
+preview_dir, upload_dir) auf ein NAS legen.
+Die Datenbank bleibt im Ordner "data" auf diesem PC – eine Datenbank auf
+einer Netzwerkfreigabe kann beschädigt werden. Beim Umstellen den Inhalt
+der bisherigen Ordner (data\previews, data\managed) in die neuen kopieren.
+
+Probleme melden
+---------------
+Einstellungen -> Wartung -> "Diagnose-Paket herunterladen" erzeugt ein ZIP
+mit den Logs der letzten Tage und dem Zustand von Kramuri. Dieses ZIP bitte
+der Fehlermeldung beilegen. Die Logs liegen auch unter data\logs.
+
+Update
+------
+1. Kramuri beenden (schwarzes Fenster schließen).
+2. Das neue ZIP an dieselbe Stelle entpacken wie das alte, sodass der Ordner
+   "Kramuri" überschrieben wird ("Dateien ersetzen"). Der Ordner "data" und
+   eine eigene kramuri.toml bleiben dabei erhalten; Verknüpfungen auf
+   kramuri.exe stimmen weiter.
+3. kramuri.exe starten. Die Version steht unten in der Seitenleiste.
+
+Umstieg von Versionen bis 0.3.0 (Ordner "kramuri-0.x.y-windows-x64"):
+einmalig den Ordner "data" (und ggf. kramuri.toml) aus dem alten Ordner in
+den neuen Ordner "Kramuri" verschieben, danach den alten Ordner löschen.

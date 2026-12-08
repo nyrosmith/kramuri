@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Kramuri</title>
+  <rect width="512" height="512" rx="112" fill="#1F2430"/>
+  <!-- Sortierkasten: vier Fächer -->
+  <g fill="#2E3546">
+    <rect x="64" y="64" width="180" height="180" rx="30"/>
+    <rect x="268" y="64" width="180" height="180" rx="30"/>
+    <rect x="64" y="268" width="180" height="180" rx="30"/>
+    <rect x="268" y="268" width="180" height="180" rx="30"/>
+  </g>
+  <!-- Sechskantmutter -->
+  <path fill="#F28C28" fill-rule="evenodd"
+        d="M154 94 L206 124 L206 184 L154 214 L102 184 L102 124 Z
+           M154 130 a24 24 0 1 0 0.01 0 Z"/>
+  <!-- Druckschichten -->
+  <g fill="#4FB8B0">
+    <rect x="310" y="104" width="96" height="22" rx="11"/>
+    <rect x="300" y="132" width="116" height="22" rx="11"/>
+    <rect x="300" y="160" width="116" height="22" rx="11"/>
+    <rect x="310" y="188" width="96" height="22" rx="11"/>
+  </g>
+  <!-- Vektorpfad mit Knoten und Anfassern -->
+  <g stroke="#E6E9EF" stroke-linecap="round" fill="none">
+    <path d="M100 410 C 120 320, 190 400, 208 306" stroke-width="12"/>
+    <path d="M100 410 L120 330 M208 306 L188 388" stroke-width="5" opacity="0.6"/>
+  </g>
+  <g fill="#E6E9EF">
+    <rect x="88" y="398" width="24" height="24" rx="4"/>
+    <rect x="196" y="294" width="24" height="24" rx="4"/>
+    <circle cx="120" cy="330" r="8"/>
+    <circle cx="188" cy="388" r="8"/>
+  </g>
+  <!-- Laserkopf mit Strahl und Schnitt -->
+  <path fill="#E6E9EF" d="M326 298 H390 a8 8 0 0 1 8 8 V318 a8 8 0 0 1 -8 8 H384 L368 350 H348 L332 326 H326 a8 8 0 0 1 -8 -8 V306 a8 8 0 0 1 8 -8 Z"/>
+  <rect x="352" y="350" width="12" height="46" rx="6" fill="#F28C28"/>
+  <g stroke="#F28C28" stroke-width="8" stroke-linecap="round">
+    <path d="M338 390 L326 382 M378 390 L390 382"/>
+  </g>
+  <rect x="300" y="404" width="116" height="16" rx="8" fill="#6B7489"/>
+  <rect x="348" y="404" width="20" height="16" fill="#2E3546"/>
+</svg>

@@ -1,0 +1,70 @@
+[workspace]
+members = ["."]
+
+[package]
+name = "kramuri"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Self-hosted file manager for maker files (laser, 3D printing, CAD)"
+license = "MIT"
+repository = "https://github.com/nyrosmith/kramuri"
+publish = false
+
+[dependencies]
+anyhow = "1"
+argon2 = "0.5"
+axum = { version = "0.8", features = ["multipart", "macros"] }
+base64 = "0.22"
+blake3 = "1"
+dunce = "1"
+globset = "0.4"
+fst = { version = "0.4", features = ["levenshtein"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+# Bundled SQLite: guarantees FTS5 and the trigram tokenizer regardless of the system SQLite.
+libsqlite3-sys = { version = "0.30", features = ["bundled"] }
+mime_guess = "2"
+notify = { version = "8", default-features = false, features = ["macos_kqueue"] }
+quick-xml = "0.37"
+rand = "0.9"
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+rust-embed = { version = "8", features = ["include-exclude"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "signal", "sync", "time", "process", "io-util"] }
+tokio-util = { version = "0.7", features = ["io"] }
+toml = "0.8"
+tower-http = { version = "0.6", features = ["set-header", "limit", "cors"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-normalization = "0.1"
+walkdir = "2"
+webp = { version = "0.3", default-features = false }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+# Windows program icon (build.rs); cross-builds use mingw's windres.
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[profile.dev]
+debug = "line-tables-only"
+# Saves ~2 GB of incremental caches; the crate itself rebuilds quickly enough.
+incremental = false
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

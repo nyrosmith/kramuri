@@ -1,0 +1,4 @@
+# Cross-compiling the Windows executable from Linux (needs the mingw-w64 package):
+#   cargo build --release --target x86_64-pc-windows-gnu
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"

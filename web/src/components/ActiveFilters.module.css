@@ -1,0 +1,52 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: calc(var(--size-control) * 0.8);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: var(--size-border) solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.negative {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-soft-text);
+}
+
+.x {
+  display: grid;
+  place-items: center;
+  width: calc(var(--size-control) * 0.6);
+  height: calc(var(--size-control) * 0.6);
+  border-radius: var(--radius-full);
+}
+
+.chip:hover .x {
+  background: var(--color-surface-hover);
+}
+
+.clear {
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.clear:hover {
+  color: var(--color-text);
+}

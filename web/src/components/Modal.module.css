@@ -1,0 +1,58 @@
+.dialog {
+  width: min(560px, calc(100vw - var(--space-5)));
+  max-height: calc(100vh - var(--space-7));
+  padding: 0;
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog[open] {
+  /* Header and footer stay visible; only the body scrolls on small screens. */
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+.wide {
+  width: min(880px, calc(100vw - var(--space-5)));
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--size-border) solid var(--color-border);
+}
+
+.title {
+  font-size: var(--font-size-lg);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-5);
+  overflow: auto;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--size-border) solid var(--color-border);
+  background: var(--color-surface);
+}

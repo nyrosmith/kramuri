@@ -1,0 +1,180 @@
+{
+  "designs": [
+    {
+      "name": "Werkzeugbox",
+      "description": "Box mit Deckel",
+      "source": "https://example.org/box",
+      "license": "CC-BY-4.0",
+      "name_manual": true,
+      "cover": "druck/box.gcode",
+      "tags": [
+        "material:sperrholz",
+        "werkstatt"
+      ],
+      "favorite": true,
+      "files": [
+        [
+          "Werkstatt",
+          "cad/box.FCStd",
+          "manual",
+          "0b657e5dce11769c2271ccfdb61aa6e451d0c7cdc01650adb571961e6cb510d6"
+        ],
+        [
+          "Werkstatt",
+          "cad/box.stl",
+          "manual",
+          "c4e5c4175e42300fca866ce9b82c54ebaac825f2a348886f829309eba6bf8e3b"
+        ],
+        [
+          "Werkstatt",
+          "druck/box.gcode",
+          "manual",
+          "14ad01caa3a22b3fdc5d6926d85a14f7557dd0a6d000f84091356c63fef87008"
+        ]
+      ]
+    },
+    {
+      "name": "anhaenger",
+      "description": "",
+      "source": "",
+      "license": "",
+      "name_manual": false,
+      "cover": null,
+      "tags": [],
+      "favorite": false,
+      "files": [
+        [
+          "Werkstatt",
+          "druck/anhaenger.3mf",
+          "auto",
+          "41082c71e9c443fe010f8de251e719f771538e59ace3f5782e4ccc4eed2065d1"
+        ]
+      ]
+    },
+    {
+      "name": "fuchs",
+      "description": "",
+      "source": "",
+      "license": "",
+      "name_manual": false,
+      "cover": null,
+      "tags": [
+        "holz",
+        "weihnachten"
+      ],
+      "favorite": true,
+      "files": [
+        [
+          "Werkstatt",
+          "laser/fuchs.jpg",
+          "auto",
+          "7a04cb7878edf6f2045e89ef3e25b1c235fec343eaaa38e061a9bfdad46ae9e0"
+        ],
+        [
+          "Werkstatt",
+          "laser/fuchs.lbrn2",
+          "auto",
+          "c99bd52831c23f2f5d72f07809f13f4c1f2cbdb899fea18471c295d714ba8d8d"
+        ],
+        [
+          "Werkstatt",
+          "laser/fuchs.svg",
+          "auto",
+          "824f9815a8175a5469de1c483110e688c75e05fb3b393ab8de13582b045a6abd"
+        ]
+      ]
+    },
+    {
+      "name": "projekt",
+      "description": "",
+      "source": "",
+      "license": "",
+      "name_manual": false,
+      "cover": null,
+      "tags": [],
+      "favorite": false,
+      "files": [
+        [
+          "Werkstatt",
+          "projekt/halter.step",
+          "auto",
+          "4a64aa694741b21b893a81909d858bde3f32b9bd211e070a0192ee4dca38d4d9"
+        ],
+        [
+          "Werkstatt",
+          "projekt/halter.stl",
+          "auto",
+          "24a948df9d21f6c19b1c019387b98de04d9fc6cf9ca8a582ff2064ac1674d38d"
+        ]
+      ]
+    },
+    {
+      "name": "stern",
+      "description": "",
+      "source": "",
+      "license": "",
+      "name_manual": false,
+      "cover": null,
+      "tags": [
+        "holz",
+        "weihnachten"
+      ],
+      "favorite": false,
+      "files": [
+        [
+          "Werkstatt",
+          "laser/stern.svg",
+          "auto",
+          "118754a18ea39aeb7572d36b8ade2cd21241e03f99b8fc58bea0ee6967572545"
+        ]
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "name": "Weihnachtsmarkt",
+      "description": "Stand 2026",
+      "cover": "stern",
+      "items": [
+        "stern",
+        "fuchs",
+        "anhaenger"
+      ]
+    }
+  ],
+  "libraries": [
+    {
+      "name": "Uploads",
+      "kind": "managed",
+      "grouping": "folder",
+      "ignore_patterns": "[\".*\",\".git\"]",
+      "folders": []
+    },
+    {
+      "name": "Werkstatt",
+      "kind": "external",
+      "grouping": "stem",
+      "ignore_patterns": "[\".*\",\"*.bak\"]",
+      "folders": [
+        [
+          "projekt",
+          "folder"
+        ]
+      ]
+    }
+  ],
+  "user_settings": [
+    [
+      "custom_css",
+      "\"body { }\""
+    ],
+    [
+      "lang",
+      "\"de\""
+    ],
+    [
+      "theme",
+      "\"dark\""
+    ]
+  ]
+}

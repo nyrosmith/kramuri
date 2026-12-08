@@ -1,0 +1,327 @@
+export type MatchTier = 'exact' | 'partial' | 'fuzzy' | 'folder';
+export type Sort = 'relevance' | 'name' | 'added' | 'modified' | 'manual';
+
+export interface Query {
+  text: string[];
+  not_text: string[];
+  categories: string[];
+  not_categories: string[];
+  tags: string[][];
+  not_tags: string[];
+  types: string[];
+  not_types: string[];
+  libraries: string[];
+  not_libraries: string[];
+  collections: string[];
+  not_collections: string[];
+  folders: string[];
+  not_folders: string[];
+  favorite: boolean | null;
+  missing: boolean | null;
+  duplicates: boolean | null;
+  sort: Sort;
+}
+
+export interface DesignSummary {
+  id: number;
+  name: string;
+  cover_file_id: number | null;
+  icon_category: string;
+  categories: string[];
+  tags: string[];
+  favorite: boolean;
+  file_count: number;
+  missing_count: number;
+  has_duplicates: boolean;
+  client_render: { file_id: number; file_type: string } | null;
+  types: string[];
+  created_at: number;
+  updated_at: number;
+  tier: MatchTier | null;
+}
+
+export interface FacetValue {
+  value: string;
+  count: number;
+}
+
+export interface Facets {
+  categories: FacetValue[];
+  tags: FacetValue[];
+  types: FacetValue[];
+  libraries: FacetValue[];
+  collections: FacetValue[];
+  folders: FacetValue[];
+  all_categories: number;
+  favorite: number;
+  missing: number;
+  duplicates: number;
+}
+
+export interface SearchResponse {
+  query: Query;
+  total: number;
+  offset: number;
+  items: DesignSummary[];
+  facets: Facets;
+  suggestion: string | null;
+}
+
+export interface Duplicate {
+  file_id: number;
+  design_id: number;
+  design_name: string;
+  library_name: string;
+  rel_path: string;
+}
+
+export interface FileInfo {
+  id: number;
+  name: string;
+  rel_path: string;
+  /** Absolute location on the server. */
+  path: string;
+  library_id: number;
+  library_name: string;
+  library_kind: 'external' | 'managed';
+  library_online: boolean;
+  size: number;
+  mtime: number;
+  hash: string | null;
+  file_type: string;
+  type_label: string;
+  category: string;
+  metadata: Record<string, unknown>;
+  status: 'present' | 'missing';
+  missing_since: number | null;
+  assignment: 'auto' | 'manual';
+  error: string | null;
+  preview_status: 'pending' | 'ready' | 'failed' | 'unsupported' | null;
+  preview_reason: string | null;
+  preview_origin: 'server' | 'client' | null;
+  client_render: boolean;
+  viewable_3d: boolean;
+  downloadable: boolean;
+  duplicates: Duplicate[];
+  /** Unreadable file or failed preview. */
+  problem: { kind: 'read' | 'preview'; reason: string; acknowledged: boolean } | null;
+}
+
+export interface DesignDetail {
+  id: number;
+  name: string;
+  /** Name derived from the files; differs from `name` when a custom title is set. */
+  default_name: string | null;
+  description: string;
+  source: string;
+  license: string;
+  manual_cover_file_id: number | null;
+  cover_file_id: number | null;
+  icon_category: string;
+  categories: string[];
+  favorite: boolean;
+  tags: string[];
+  auto_tags: string[];
+  collections: { id: number; name: string }[];
+  files: FileInfo[];
+  created_at: number;
+  updated_at: number;
+}
+
+export interface Category {
+  id: string;
+  name_de: string;
+  name_en: string;
+  count: number;
+}
+
+export interface FileType {
+  id: string;
+  label: string;
+  category: string;
+  extensions: string[];
+}
+
+export interface Catalog {
+  categories: Category[];
+  types: FileType[];
+  total: number;
+  favorites: number;
+  missing_files: number;
+}
+
+export interface Library {
+  id: number;
+  name: string;
+  kind: 'external' | 'managed';
+  root_path: string;
+  grouping: Grouping;
+  /** Removal requested, still running in the background. */
+  removing: boolean;
+  /** Folders with a grouping of their own. */
+  folder_overrides: number;
+  ignore_patterns: string[];
+  folder_tags: boolean;
+  folder_tag_ignores: string[];
+  auto_tag_count: number;
+  status: 'online' | 'offline';
+  init_phase: 'registered' | 'inventory' | 'hashing' | 'processing' | 'ready';
+  last_scan_at: number | null;
+  last_error: string | null;
+  created_at: number;
+  stats: {
+    files: number;
+    present: number;
+    missing: number;
+    hashed: number;
+    previews_done: number;
+    previews_failed: number;
+    previews_pending: number;
+    file_errors: number;
+    designs: number;
+    /** Size of the present files. */
+    bytes: number;
+  };
+  inventory: {
+    running: boolean;
+    done: number;
+    total: number;
+    /** Going through the folder, `found` files so far. */
+    walking: boolean;
+    found: number;
+    queued: boolean;
+  };
+  /** Counts of the last scan. */
+  last_scan: {
+    new: number;
+    changed: number;
+    moved: number;
+    missing: number;
+    restored: number;
+    expired: number;
+    seconds: number;
+  } | null;
+  /** Queued behind the scan of this library. */
+  waiting_for: string | null;
+}
+
+export interface StorageFolder {
+  kind: 'previews' | 'uploads';
+  path: string;
+  default: string;
+  is_default: boolean;
+  /** Set in kramuri.toml or the environment: not changeable in the UI. */
+  locked: boolean;
+}
+
+export interface Storage {
+  data_dir: string;
+  folders: StorageFolder[];
+}
+
+/** `whole` only as folder setting (manual correction). */
+export type Grouping = 'auto' | 'stem' | 'folder' | 'tree' | 'whole';
+
+export type GroupingWarning =
+  | { kind: 'giant'; designs: number; files: number }
+  | { kind: 'collection'; designs: number; files: number }
+  | { kind: 'fragmented'; files: number };
+
+export interface GroupingOption {
+  strategy: Grouping;
+  designs: number;
+  single_file_designs: number;
+  largest: { name: string; folder: string; files: number; sample: string[] }[];
+  warnings: GroupingWarning[];
+}
+
+export interface GroupingPreview {
+  files: number;
+  truncated: boolean;
+  options: GroupingOption[];
+  recommended: Grouping;
+}
+
+export interface GroupingPreviewRequest {
+  root_path?: string;
+  ignore_patterns?: string[];
+  library_id?: number;
+  folder?: string;
+}
+
+export interface FolderInfo {
+  folder: string;
+  effective: Grouping;
+  override: Grouping | null;
+  files: number;
+  orphaned: boolean;
+}
+
+export interface Collection {
+  id: number;
+  name: string;
+  description: string;
+  cover_design_id: number | null;
+  cover_file_id: number | null;
+  item_count: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface TagCount {
+  name: string;
+  count: number;
+}
+
+export interface Info {
+  version: string;
+  commit: string;
+  feedback_url: string | null;
+  /** Browser on the server's machine: files can be opened in their programs. */
+  local_actions: boolean;
+}
+
+export interface Session {
+  authenticated: boolean;
+  password_set: boolean;
+  password_from_env: boolean;
+}
+
+export interface FolderTagPreview {
+  tag: string;
+  designs: number;
+  existing: number;
+}
+
+export interface RelinkCandidate {
+  file_id: number;
+  design_id: number;
+  design_name: string;
+  library_name: string;
+  rel_path: string;
+  size: number;
+  file_type: string;
+  has_preview: boolean;
+  score: number;
+  reasons: ('hash' | 'name' | 'folder' | 'near_folder' | 'type' | 'size' | 'time')[];
+}
+
+export interface MissingFile {
+  file_id: number;
+  rel_path: string;
+  library_name: string;
+  design_id: number;
+  design_name: string;
+  missing_since: number | null;
+  file_type: string;
+  /** All files of the design. */
+  design_files: number;
+}
+
+/** API token for external tools (the token itself is only returned on creation). */
+export interface ApiToken {
+  id: number;
+  name: string;
+  created_at: number;
+  last_used_at: number | null;
+}

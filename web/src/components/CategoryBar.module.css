@@ -1,0 +1,48 @@
+/* Wraps instead of scrolling: an overlay scrollbar showed up on hover right under the
+   badges when the bar was narrower than its content. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.active,
+.active:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--dot);
+}
+
+.count {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}

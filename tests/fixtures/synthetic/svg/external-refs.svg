@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64">
+  <image href="/etc/hostname" width="64" height="64"/>
+  <image xlink:href="https://example.invalid/tracker.png" width="64" height="64"/>
+  <image href="../raster/photo.png" width="64" height="64"/>
+  <image href="tests/fixtures/synthetic/raster/photo.png" width="64" height="64"/>
+  <rect width="10" height="10" fill="blue"/>
+</svg>

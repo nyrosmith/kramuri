@@ -1,0 +1,22 @@
+/target
+/web/node_modules
+/web/dist
+/data
+*.log
+.DS_Store
+/dist
+# real-world test files with unclear redistribution rights (tests/real_files.rs skips missing ones)
+/tests/fixtures/real/
+# SQLite side files
+*.db-shm
+*.db-wal
+*.tsbuildinfo
+.env
+.env.*
+/kramuri.toml
+.vscode/
+.idea/
+*.swp
+*~
+Thumbs.db
+.claude/settings.local.json

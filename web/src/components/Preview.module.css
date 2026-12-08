@@ -1,0 +1,43 @@
+/* The "mat": previews sit on a cutting-mat grid, which also shows transparency. */
+.mat {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--color-surface-sunken);
+  background-image:
+    linear-gradient(var(--color-viewer-grid) var(--size-border), transparent var(--size-border)),
+    linear-gradient(
+      90deg,
+      var(--color-viewer-grid) var(--size-border),
+      transparent var(--size-border)
+    );
+  background-size: var(--space-4) var(--space-4);
+  background-position: calc(var(--space-2) * -1) calc(var(--space-2) * -1);
+}
+
+.img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: var(--space-3);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  color: var(--cat-color, var(--color-text-subtle));
+}
+
+.iconGlyph {
+  width: 34%;
+  height: auto;
+  max-width: 96px;
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,462 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--size-content-max);
+  padding: var(--space-4) var(--space-5) var(--space-8);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title {
+  flex: 1;
+  font-size: var(--font-size-2xl);
+}
+
+.titleSummary {
+  margin-left: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+/* One library = one compartment of the sorting box. The left edge carries its state. */
+.list {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--size-card-min) * 1.6)), 1fr)
+  );
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.lib {
+  --edge: var(--color-border);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3) var(--space-5);
+  border: var(--size-border) solid var(--color-border);
+  border-left: var(--space-1) solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.toneStale {
+  opacity: 0.55;
+}
+
+.toneBusy {
+  --edge: var(--color-accent);
+}
+
+.toneWarn {
+  --edge: var(--color-favorite);
+}
+
+.toneDanger {
+  --edge: var(--color-danger);
+}
+
+.libHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.libName {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+}
+
+.path {
+  margin-top: calc(var(--space-3) * -1 + var(--space-1));
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One statement about the library: up to date, busy, or unreachable. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: calc(var(--space-1) / 2) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.pillStale {
+  color: var(--color-text-muted);
+}
+
+.pillOk {
+  color: var(--color-success);
+}
+
+.pillBusy {
+  color: var(--color-accent);
+}
+
+.pillDanger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-soft-text);
+}
+
+/* Key figures: what is in the compartment and how it is sorted. */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: calc(var(--size-control) * 3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.stat dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.stat dd {
+  margin: 0;
+}
+
+.statValue {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+}
+
+.statWide {
+  flex: 1;
+  min-width: calc(var(--size-control) * 5);
+}
+
+.statText {
+  display: flex;
+  flex-direction: column;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+}
+
+.statNote {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+.statAlert {
+  border-color: var(--color-favorite);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-soft-text);
+  cursor: pointer;
+}
+
+.statAlert dt,
+.statAlert .statNote {
+  color: var(--color-warning-soft-text);
+}
+
+.statAlert:hover {
+  text-decoration: underline;
+}
+
+/* What happens now, when it was last looked at, and what can be done. */
+.libFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--size-border) solid var(--color-border);
+}
+
+.spin {
+  animation: spin 1.4s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.lastScan {
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.maintenance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--size-border) solid var(--color-border);
+}
+
+.zoneTitle {
+  font-size: var(--font-size-sm);
+}
+
+.zoneRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.zoneRow p {
+  margin: 0;
+}
+
+.danger {
+  border-color: var(--color-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+}
+
+.phaseActive {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.bar {
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width var(--duration-normal);
+}
+
+.warn {
+  color: var(--color-warning-soft-text);
+  background: var(--color-warning-soft);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.warnButton {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.problemGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.problemGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.problemAcked {
+  opacity: 0.6;
+}
+
+.problemHead {
+  font-size: var(--font-size-md);
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
+.problemMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.problemReason {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.folders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: calc(var(--size-control) * 9);
+  overflow: auto;
+  font-size: var(--font-size-sm);
+}
+
+.folderRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.folderName {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 640px) {
+  .page {
+    padding: var(--space-3);
+  }
+
+  .phases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Kramuri's own storage: a quiet row below the cards. */
+.managed {
+  --edge: transparent;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--size-border) dashed var(--color-border);
+  border-left: var(--space-1) solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.managedIcon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.managedMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.managedName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.managedDesc {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.managedFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.managedPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.managedLink {
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}

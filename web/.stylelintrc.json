@@ -1,0 +1,70 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["stylelint-declaration-strict-value"],
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": [
+      "rgb",
+      "rgba",
+      "hsl",
+      "hsla",
+      "hwb",
+      "lab",
+      "lch",
+      "oklab",
+      "oklch",
+      "color"
+    ],
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/",
+        "fill",
+        "stroke",
+        "background",
+        "font-size",
+        "font-family",
+        "font-weight",
+        "border-radius",
+        "box-shadow",
+        "/^margin/",
+        "/^padding/",
+        "gap",
+        "row-gap",
+        "column-gap",
+        "z-index",
+        "line-height",
+        "transition-duration"
+      ],
+      {
+        "ignoreValues": [
+          "0",
+          "auto",
+          "inherit",
+          "initial",
+          "unset",
+          "none",
+          "transparent",
+          "currentcolor",
+          "currentColor",
+          "normal",
+          "1",
+          "50%",
+          "100%",
+          "0s"
+        ],
+        "ignoreFunctions": true,
+        "expandShorthand": false
+      }
+    ],
+    "selector-class-pattern": null,
+    "custom-property-pattern": null,
+    "value-keyword-case": [
+      "lower",
+      {
+        "camelCaseSvgKeywords": true,
+        "ignoreKeywords": ["currentColor"]
+      }
+    ]
+  }
+}

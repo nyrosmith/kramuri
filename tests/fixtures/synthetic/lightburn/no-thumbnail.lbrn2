@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightBurnProject AppVersion="1.7.03" DeviceName="" FormatVersion="1" MaterialHeight="3">
+    <CutSetting type="Scan">
+        <index Value="0"/>
+        <name Value="Gravur Birke"/>
+        <maxPower Value="30"/>
+        <speed Value="300"/>
+    </CutSetting>
+    <Shape Type="Rect" CutIndex="0" W="40" H="20" Cr="0"><XForm>1 0 0 1 20 10</XForm></Shape>
+    <Shape Type="Ellipse" CutIndex="0" Rx="5" Ry="5"><XForm>1 0 0 1 0 0</XForm></Shape>
+</LightBurnProject>

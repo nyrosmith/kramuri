@@ -1,0 +1,155 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: calc(var(--size-content-max) * 0.55);
+  padding: var(--space-4) var(--space-5) var(--space-8);
+}
+
+.title {
+  font-size: var(--font-size-2xl);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: var(--size-border) solid var(--color-border);
+}
+
+.sectionTitle {
+  font-size: var(--font-size-lg);
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme[aria-pressed='true'] {
+  outline: calc(var(--size-border) * 2) solid var(--color-accent);
+}
+
+.themeName {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.swatches {
+  display: flex;
+  height: var(--space-6);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: var(--size-border) solid var(--color-border);
+}
+
+.swatches span {
+  flex: 1;
+  background: var(--sw);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.token {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.tokenName {
+  flex: 1;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.colorInput {
+  width: calc(var(--size-control) * 1.2);
+  height: var(--size-control);
+  padding: 0;
+  border: var(--size-border) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+}
+
+.textInput {
+  width: 45%;
+}
+
+.problems {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.code {
+  font-family: var(--font-mono);
+  min-height: calc(var(--size-control) * 5);
+}
+
+@media (width <= 640px) {
+  .page {
+    padding: var(--space-3);
+  }
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.backups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.backups li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.newToken {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tokenValue {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+.tokenRow {
+  align-items: center;
+}

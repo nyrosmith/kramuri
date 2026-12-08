@@ -1,0 +1,25 @@
+# Kramuri – Beispiel-Konfiguration
+# Zum Verwenden in "kramuri.toml" umbenennen (neben kramuri.exe) und anpassen.
+# Zeilen mit # am Anfang sind Kommentare.
+
+# Adresse und Port der Weboberfläche.
+# 127.0.0.1 = nur dieser PC. 0.0.0.0 = auch andere Geräte im Netz (dann Passwort setzen!).
+# Wird hier ein Port eingetragen und ist er belegt, startet Kramuri nicht und meldet das.
+# Ohne Eintrag nimmt Kramuri 8080 bzw. den nächsten freien Port.
+#bind = "127.0.0.1:8090"
+
+# Ordner für Datenbank, Vorschaubilder, Uploads und Themes.
+# Standard: Ordner "data" neben kramuri.exe. Backslashes doppelt schreiben.
+#data_dir = "D:\\Kramuri-Daten"
+
+# Vorschaubilder und hochgeladene Dateien können auch woanders liegen, z. B. auf
+# einem NAS (die Datenbank bleibt immer im data-Ordner auf diesem PC).
+# Beim Wechsel den Inhalt des bisherigen Ordners in den neuen kopieren.
+#preview_dir = "\\\\nas\\kramuri\\previews"
+#upload_dir = "\\\\nas\\kramuri\\uploads"
+
+# Browser nach dem Start automatisch öffnen.
+#open_browser = true
+
+# Passwort für die Weboberfläche (alternativ in den Einstellungen setzen).
+#password = "ein-langes-passwort"
