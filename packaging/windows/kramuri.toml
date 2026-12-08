@@ -1,25 +1,25 @@
-# Kramuri – Beispiel-Konfiguration
-# Zum Verwenden in "kramuri.toml" umbenennen (neben kramuri.exe) und anpassen.
-# Zeilen mit # am Anfang sind Kommentare.
+# Kramuri – example configuration
+# To use it, rename it to "kramuri.toml" (next to kramuri.exe) and adjust it.
+# Lines starting with # are comments.
 
-# Adresse und Port der Weboberfläche.
-# 127.0.0.1 = nur dieser PC. 0.0.0.0 = auch andere Geräte im Netz (dann Passwort setzen!).
-# Wird hier ein Port eingetragen und ist er belegt, startet Kramuri nicht und meldet das.
-# Ohne Eintrag nimmt Kramuri 8080 bzw. den nächsten freien Port.
+# Address and port of the web interface.
+# 127.0.0.1 = this PC only. 0.0.0.0 = other devices on the network too (then set a password!).
+# If a port is set here and it is taken, Kramuri does not start and reports it.
+# Without an entry Kramuri uses 8080 or the next free port.
 #bind = "127.0.0.1:8090"
 
-# Ordner für Datenbank, Vorschaubilder, Uploads und Themes.
-# Standard: Ordner "data" neben kramuri.exe. Backslashes doppelt schreiben.
-#data_dir = "D:\\Kramuri-Daten"
+# Folder for database, previews, uploads and themes.
+# Default: folder "data" next to kramuri.exe. Write backslashes twice.
+#data_dir = "D:\\Kramuri-Data"
 
-# Vorschaubilder und hochgeladene Dateien können auch woanders liegen, z. B. auf
-# einem NAS (die Datenbank bleibt immer im data-Ordner auf diesem PC).
-# Beim Wechsel den Inhalt des bisherigen Ordners in den neuen kopieren.
+# Previews and uploaded files can also live elsewhere, for example on
+# a NAS (the database always stays in the data folder on this PC).
+# When switching, copy the contents of the previous folder into the new one.
 #preview_dir = "\\\\nas\\kramuri\\previews"
 #upload_dir = "\\\\nas\\kramuri\\uploads"
 
-# Browser nach dem Start automatisch öffnen.
+# Open the browser automatically after start.
 #open_browser = true
 
-# Passwort für die Weboberfläche (alternativ in den Einstellungen setzen).
-#password = "ein-langes-passwort"
+# Password for the web interface (alternatively set it in the settings).
+#password = "a-long-password"

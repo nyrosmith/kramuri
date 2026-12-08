@@ -19,9 +19,9 @@ cargo build --release --target x86_64-pc-windows-gnu
 rm -rf "$STAGE" "$ZIP"
 mkdir -p "$OUT"
 cp target/x86_64-pc-windows-gnu/release/kramuri.exe "$OUT/"
-cp packaging/windows/kramuri.toml "$OUT/kramuri.toml.beispiel"
-cp packaging/windows/LIESMICH.txt "$OUT/"
+cp packaging/windows/kramuri.toml "$OUT/kramuri.toml.example"
+cp packaging/windows/README.txt "$OUT/"
 # Windows line endings for the text files (Notepad-friendly).
-sed -i 's/$/\r/' "$OUT/LIESMICH.txt" "$OUT/kramuri.toml.beispiel"
+sed -i 's/$/\r/' "$OUT/README.txt" "$OUT/kramuri.toml.example"
 (cd "$STAGE" && zip -qr "../$(basename "$ZIP")" Kramuri)
 echo "$ZIP"

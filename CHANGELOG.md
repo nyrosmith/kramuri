@@ -1,111 +1,111 @@
 # Changelog
 
-Alle nennenswerten Änderungen. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
+All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0] – 2026-12-08
 
-### Neu
-- Veröffentlicht unter der MIT-Lizenz.
-- API für externe Tools: In den Einstellungen unter „Externe Tools“ API-Tokens erstellen und widerrufen. Mit einem Token können andere Programme über `POST /api/v1/import` Dateien samt Name, Tags, Beschreibung und Titelbild schicken; erneutes Senden desselben Projekts aktualisiert das Design, eigene Änderungen (Titel, Titelbild, Tags, zusätzliche Dateien) bleiben. Erster Nutzer: shapesmith („An Kramuri senden“).
+### Added
+- Released under the MIT license.
+- API for external tools: create and revoke API tokens in the settings under "External tools". With a token, other programs can send files with name, tags, description and cover image via `POST /api/v1/import`; sending the same project again updates the design, and your own changes (title, cover, tags, additional files) are kept. First user: shapesmith ("An Kramuri senden").
 
 ## [0.4.0] – 2026-10-05
 
-### Neu
-- Gruppierung „Automatisch“ (Standard für neue Libraries): erkennt Projektordner unabhängig vom Aufbau – flach (`Bicycle/`) oder mit Unterordnern wie `Fotos/`, `Autocad_Plantillas/`, `Instructions/` oder einem gleichnamigen Unterordner – als je ein Design. Sammlungen (`Disney/` mit mehreren Figuren, Ordner voller einzelner Motive) werden aufgeteilt, lose Dateien nach Dateiname gruppiert, leere Hüllordner (`Pack/Pack/`) übersprungen. Bestehende Libraries behalten ihre Einstellung.
-- „Gruppierung korrigieren“ im Design: Ordner per Pfad wählen und festlegen, ob er ein Design ist („Ganzer Ordner = ein Design“, neu auch in der Ordnerliste der Library) oder mehrere enthält; mit Vorschau, gilt dauerhaft auch für neue Dateien.
-- Automatische Gruppierung erkennt nach Format aufgeteilte Packs (`Graphics/{GRAPHICS AI, GRAPHICS CDR, GRAPHICS DXF …}`, `DXF - 140`, `SVG - 140`): gleich benannte bzw. gleich nummerierte Motive aus allen Format-Ordnern bilden je ein Design, statt eines Riesen-Designs. Materialstärken im Dateinamen (`3mm`, `3,175mm`) zählen dabei nicht als Unterschied. Teile- und Ebenen-Ordner innerhalb eines Projekts bleiben Teil des Projekts.
-- macOS-Reste (`.DS_Store`, auch als `(1).DS_Store` kopiert) werden in allen Libraries ignoriert. Dateien, die durch ein neues Ausschluss-Muster wegfallen, verschwinden beim nächsten Scan aus dem Index, statt als „fehlend“ aufzutauchen.
-- Windows-Paket: der Ordner im ZIP heißt immer „Kramuri“ (nur der ZIP-Name trägt die Version). Update = neues ZIP über den bestehenden Ordner entpacken; `data`, eigene `kramuri.toml` und Verknüpfungen bleiben. Umstieg von 0.3.0 und älter: `data` einmalig aus dem alten Versions-Ordner in „Kramuri“ verschieben.
-- Library-Übersicht: die eigene Ablage von Kramuri (bisher „Uploads“) erscheint als schmale Zeile unter den Libraries – „Kramuri-Ablage – hochgeladene Dateien und Fotos“ mit Anzahl, Größe und Link zum Speicherort; Zustand nur, wenn etwas nicht stimmt.
-- „Zusammenführen …“ im Design: anderes Design suchen (vorgeschlagen werden Designs aus dem übergeordneten Ordner) und in dieses holen.
+### Added
+- Grouping "Automatic" (default for new libraries): detects project folders regardless of their layout – flat (`Bicycle/`) or with subfolders such as `Fotos/`, `Autocad_Plantillas/`, `Instructions/` or a subfolder of the same name – as one design each. Collections (`Disney/` with several figures, folders full of separate motifs) are split, loose files are grouped by file name, empty wrapper folders (`Pack/Pack/`) are skipped. Existing libraries keep their setting.
+- "Fix grouping" in a design: pick a folder by path and decide whether it is one design ("Whole folder = one design", now also in the folder list of a library) or contains several; with preview, and it also applies to new files from then on.
+- Automatic grouping detects packs split by format (`Graphics/{GRAPHICS AI, GRAPHICS CDR, GRAPHICS DXF …}`, `DXF - 140`, `SVG - 140`): motifs with the same name or number across all format folders become one design each instead of one huge design. Material thicknesses in the file name (`3mm`, `3,175mm`) don't count as a difference. Part and layer folders inside a project stay part of the project.
+- macOS leftovers (`.DS_Store`, also copied as `(1).DS_Store`) are ignored in all libraries. Files excluded by a new ignore pattern disappear from the index on the next scan instead of showing up as "missing".
+- Windows package: the folder in the ZIP is always called "Kramuri" (only the ZIP name carries the version). To update, extract the new ZIP over the existing folder; `data`, your own `kramuri.toml` and shortcuts are kept. Upgrading from 0.3.0 and older: move `data` from the old versioned folder into "Kramuri" once.
+- Library overview: Kramuri's own store (previously "Uploads") appears as a slim row below the libraries – "Kramuri store – uploaded files and photos" with count, size and a link to its location; a state is shown only when something is wrong.
+- "Merge …" in a design: search for another design (designs from the parent folder are suggested) and pull it into this one.
 
 ## [0.3.0] – 2026-09-29
 
-### Neu
-- Library-Übersicht: Karten im Raster nebeneinander; ein Status pro Library („Aktuell“, „Scannt …“, „Wartet“, „Offline“) statt „Online“ und Zustand getrennt; „gescannt vor …“ zählt mit, solange die Seite offen ist. Auf der Karte nur noch „Scannen“ und „Bearbeiten“; „Vorschauen neu erzeugen“ und „Library entfernen“ im Bearbeiten-Dialog.
-- Erreichbarkeit live: alle 2 Minuten wird ohne Scan geprüft, ob der Library-Ordner erreichbar ist (z. B. NAS nicht eingehängt); kommt er zurück, wird gescannt.
-- „Öffnen“ und „Im Ordner zeigen“ an jeder Datei, wenn der Browser auf demselben Rechner wie Kramuri läuft (Programm des Systems bzw. Explorer/Finder/Dateimanager mit markierter Datei). Nur für bekannte Dateitypen, nie für unbekannte (mögliche Programme).
-- Sicherung unter Einstellungen → Sicherung: „Jetzt sichern“, automatisch (standardmäßig aus; alle 6 Std., täglich, wöchentlich) mit einstellbarer Anzahl und Speicherort, Download der Sicherungen.
-- Vorschauen für DWG (eingebettetes AutoCAD-Vorschaubild, dunkler AutoCAD-Hintergrund entfernt und pixelgenau verdoppelt), Illustrator/EPS (XMP-Vorschaubild) und binäre DXF-Dateien.
-- Fehlende Dateien lassen sich sofort „aus Kramuri entfernen“ (einzeln oder alle), statt die Frist abzuwarten; auf der Platte wird nichts gelöscht. Die Bestätigung nennt Designs, die dabei ganz wegfallen.
-- Probleme quittieren: unwichtige Probleme (z. B. fehlende Vorschau einer seltenen Format-Variante) pro Datei oder gesammelt als bekannt markieren; sie zählen nicht mehr, bleiben einsehbar und tauchen wieder auf, wenn die Datei anders scheitert. Probleme werden auch im Design angezeigt (Hinweis im Kopf, Erklärung an der Datei).
-- Dateien eines Designs in fester Reihenfolge: erst Konstruktionsdateien (Laser/Vektor, CAD, 3D, Maschinencode), dann Bilder, dann Dokumente und Sonstiges; innerhalb natürlich sortiert (`2.jpg` vor `10.jpg`). Gilt auch für Galerie und Vorschau-Leiste.
-- CorelDRAW (`.cdr`) mit eingebettetem Vorschaubild, Illustrator (`.ai`) und DWG werden als Konstruktionsdateien erkannt (vorher „zip“, „PDF“ bzw. unbekannt); bestehende Dateien werden beim Update umgestellt.
-- Library-Übersicht neu gestaltet: Kennzahlen (Designs, Dateien, Gruppierung, Probleme, fehlende Dateien) als Kacheln, farbiger Rand für den Zustand (läuft, Probleme, offline), Statuszeile mit aktuellem Vorgang („Wird gescannt … 1.240 Dateien gefunden“, „Wartet auf Scan von …“, ausstehende Vorschauen) und letztem Scan als relative Zeit mit Ergebnis („vor 5 Min.: 12 neu, 1 fehlend“). Probleme anklickbar: Liste der betroffenen Dateien mit Erklärung, Einordnung und „Erneut verarbeiten“.
-- Logging für Fehlersuche: Log-Dateien in `<Datenverzeichnis>/logs` (täglich, 14 Tage), Abstürze mit Stacktrace, Scan-Start/-Ende mit Dauer, Wartezeiten auf laufende Scans, Serverfehler und langsame Anfragen; Fehler der Weboberfläche landen im Server-Log. Diagnose-Paket (ZIP mit Logs und Zustand) unter Einstellungen → Wartung.
-- Sure Cuts A Lot (`.scut`): gerenderte Vorschau der Schneidpfade, Maße und Mattengröße. Silhouette Studio (`.studio`), Graphtec (`.GSD`) und EPS werden als eigene Dateitypen erkannt (ohne Vorschau). Bereits indexierte Dateien werden beim Update umgestellt.
-- Vorschau der Gruppierung beim Hinzufügen einer Library und pro Ordner: für jede Option Anzahl der Designs, größte Designs und Warnungen (Riesen-Design, Motiv-Sammlung als ein Design, zersplitterte Dateien) samt Empfehlung, die bei neuen Libraries vorausgewählt wird. Es wird nichts geschrieben.
-- Ordner-Filter in der Filterspalte ist standardmäßig ausgeblendet; einschaltbar unter Einstellungen → Darstellung (bei aktivem Ordner-Filter bleibt er sichtbar).
-- Neues Icon und Logo (Sortierkasten): Favicon, Web-App-Manifest, Apple-Touch-Icon, Programm-Icon der `kramuri.exe`, Logo in Seitenleiste, Login und README. Quelldateien unter `packaging/icons/`.
-- Standard-Themes auf die Icon-Farben abgestimmt: Navy-Grautöne statt Grün-Grau, Orange als Akzent (im hellen Theme abgedunkelt für ausreichenden Kontrast), Türkis für den Fokus.
-- Galerie auf der Detailseite: Bilder per Pfeil-Knöpfen, Pfeiltasten ←/→ oder Wischen durchschalten (rundherum), Dateiname und Position („3 / 12“) im Bild, aktives Vorschaubild scrollt mit.
-- Vollbild-Ansicht: Klick aufs Bild oder Vollbild-Knopf; Fotos in Originalauflösung (Vorschau erscheint sofort, Original blendet ein), durchschalten per Pfeilen/←/→/Wischen, Esc schließt. Neues Theme-Token `color-backdrop`.
-- Anzahl der Collections in Seitenleiste und Übersicht; Anzahl der Designs pro Collection auch auf der Collection-Seite und im Dialog „Zu Collection hinzufügen“.
-- Vorschaubilder und Uploads können außerhalb des Datenverzeichnisses liegen, z. B. auf einem NAS – umschaltbar im laufenden Betrieb unter Einstellungen → Speicherorte oder fest per `KRAMURI_PREVIEW_DIR`, `KRAMURI_UPLOAD_DIR`, `--preview-dir`, `--upload-dir`; die Datenbank bleibt lokal. Nach einem Wechsel werden fehlende Vorschauen neu erzeugt; ein noch leerer Upload-Ordner gilt als offline, statt Uploads als fehlend zu markieren.
-- Gruppierung „Ordner mit Unterordnern als Design“: der oberste Ordner mit eigenen Dateien bildet samt Unterordnern (z. B. `Anleitung/`) ein Design; leere Zwischenordner zählen nicht. Pro Library oder Ordner wählbar.
-- PDFs lassen sich auf der Detailseite per „Ansehen“ im PDF-Viewer des Browsers öffnen (neuer Tab), ohne Download.
-- Detailseite zeigt bei jeder Datei den vollständigen Speicherort (anklickbar zum Markieren, mit Kopier-Knopf).
-- SVG-Vorschauen: Haarlinien (z. B. Schneidkonturen aus CorelDRAW) werden sichtbar gemacht. Bestehende SVG-Vorschauen werden beim Update neu erzeugt.
+### Added
+- Library overview: cards side by side in a grid; one status per library ("Up to date", "Scanning …", "Waiting", "Offline") instead of separate "Online" and state; "scanned … ago" updates while the page is open. The card only has "Scan" and "Edit"; "Regenerate previews" and "Remove library" are in the edit dialog.
+- Live reachability: every 2 minutes Kramuri checks, without scanning, whether the library folder is reachable (for example an unmounted NAS); when it comes back, it is scanned.
+- "Open" and "Show in folder" for every file when the browser runs on the same machine as Kramuri (the system's program, or Explorer/Finder/file manager with the file selected). Only for known file types, never for unknown ones (possibly executables).
+- Backup under Settings → Backup: "Back up now", automatic backups (off by default; every 6 hours, daily, weekly) with configurable count and location, download of backups.
+- Previews for DWG (embedded AutoCAD preview, dark AutoCAD background removed and doubled pixel-exactly), Illustrator/EPS (XMP preview) and binary DXF files.
+- Missing files can be "removed from Kramuri" right away (one by one or all) instead of waiting for the retention period; nothing is deleted on disk. The confirmation lists designs that disappear completely.
+- Acknowledge problems: mark unimportant problems (for example a missing preview for a rare format variant) as known, per file or in bulk; they no longer count, stay visible and come back if the file fails differently. Problems are also shown in the design (note in the header, explanation at the file).
+- Files of a design in a fixed order: construction files first (laser/vector, CAD, 3D, machine code), then images, then documents and everything else; naturally sorted within each group (`2.jpg` before `10.jpg`). Also applies to the gallery and the preview strip.
+- CorelDRAW (`.cdr`) with an embedded preview, Illustrator (`.ai`) and DWG are recognised as construction files (previously "zip", "PDF" or unknown); existing files are converted on update.
+- Library overview redesigned: key figures (designs, files, grouping, problems, missing files) as tiles, a coloured border for the state (running, problems, offline), a status line with the current activity ("Scanning … 1,240 files found", "Waiting for scan of …", pending previews) and the last scan as relative time with its result ("5 min ago: 12 new, 1 missing"). Problems are clickable: a list of the affected files with explanation, classification and "Reprocess".
+- Logging for troubleshooting: log files in `<data dir>/logs` (daily, 14 days), crashes with stack trace, scan start/end with duration, waits for running scans, server errors and slow requests; web UI errors end up in the server log. Diagnostics package (ZIP with logs and state) under Settings → Maintenance.
+- Sure Cuts A Lot (`.scut`): rendered preview of the cut paths, dimensions and mat size. Silhouette Studio (`.studio`), Graphtec (`.GSD`) and EPS are recognised as file types of their own (without preview). Already indexed files are converted on update.
+- Grouping preview when adding a library and per folder: for each option the number of designs, the largest designs and warnings (huge design, motif collection as one design, scattered files), with a recommendation that is preselected for new libraries. Nothing is written.
+- The folder filter in the filter column is hidden by default; it can be enabled under Settings → Appearance (it stays visible while a folder filter is active).
+- New icon and logo (sorting box): favicon, web app manifest, Apple touch icon, program icon of `kramuri.exe`, logo in the sidebar, login and README. Source files under `packaging/icons/`.
+- Default themes matched to the icon colours: navy greys instead of green-grey, orange as accent (darkened in the light theme for sufficient contrast), turquoise for focus.
+- Gallery on the detail page: browse images with arrow buttons, the ←/→ keys or swiping (wraps around), file name and position ("3 / 12") in the image, the active thumbnail scrolls along.
+- Full-screen view: click the image or the full-screen button; photos in original resolution (the preview appears immediately, the original fades in), browse with arrows/←/→/swiping, Esc closes. New theme token `color-backdrop`.
+- Number of collections in the sidebar and overview; number of designs per collection also on the collection page and in the "Add to collection" dialog.
+- Previews and uploads can live outside the data directory, for example on a NAS – switchable at runtime under Settings → Storage or fixed via `KRAMURI_PREVIEW_DIR`, `KRAMURI_UPLOAD_DIR`, `--preview-dir`, `--upload-dir`; the database stays local. After a change, missing previews are regenerated; an upload folder that is still empty counts as offline instead of marking uploads as missing.
+- Grouping "Folder with subfolders as design": the topmost folder with files of its own forms one design together with its subfolders (for example `Anleitung/`); empty intermediate folders don't count. Selectable per library or folder.
+- PDFs can be opened in the browser's PDF viewer from the detail page via "View" (new tab), without downloading.
+- The detail page shows the full location of every file (click to select, with a copy button).
+- SVG previews: hairlines (for example cut contours from CorelDRAW) are made visible. Existing SVG previews are regenerated on update.
 
-### Behoben
-- Libraries-Seite: Antwortet der Server nicht, werden die Karten als veraltet markiert („Keine Verbindung“, Stand von …) statt weiter „Aktuell“ zu zeigen.
-- „Zurück“ auf der Detailseite führt bei direkt geöffneten Designs (Link, Lesezeichen) zur Startseite statt nichts zu tun.
-- Kontrast der Vorschauen: Transparente Vorschaubilder (z. B. PNG mit dunklen Linien, SVG, DXF) bekommen einen Hintergrund passend zum Inhalt – dunkle Linien auf Weiß, helle Inhalte auf Dunkelblau – statt im dunklen Theme auf dunklem Grund zu verschwinden. Dünne Linien großer Bilder bleiben beim Verkleinern erhalten. Bestehende Vorschauen werden beim Update neu erzeugt. Zahlen in der Kategorie-Leiste besser lesbar.
-- Entfernen einer Library wartete auf einen laufenden Scan (z. B. eines NAS-Ordners) und endete im Browser mit „NetworkError“. Jetzt läuft es im Hintergrund („Wird entfernt …“), bricht einen Scan dieser Library ab und wird nach einem Neustart fortgesetzt. Längere Änderungen (Gruppierung, Neu zuordnen, Upload-Ordner) laufen zu Ende, auch wenn der Browser die Verbindung verliert.
-- Windows: Ein Klick ins Konsolenfenster (Auswahlmodus) konnte den Server anhalten; der Auswahlmodus ist abgeschaltet.
-- Verständliche Meldung, wenn der Server nicht antwortet.
-- Kategorie-Leiste: Badges brechen um statt horizontal zu scrollen; die Scrollleiste erschien beim Überfahren direkt unter den Badges.
-- Windows: Libraries auf Netzwerkfreigaben wurden als `\\?\UNC\nas\freigabe` gespeichert und angezeigt, was Explorer und Dateidialoge nicht annehmen; jetzt `\\nas\freigabe` (bestehende Libraries werden beim Update umgestellt).
+### Fixed
+- Libraries page: if the server doesn't respond, the cards are marked as stale ("No connection", as of …) instead of still showing "Up to date".
+- "Back" on the detail page leads to the start page for designs opened directly (link, bookmark) instead of doing nothing.
+- Preview contrast: transparent previews (for example PNG with dark lines, SVG, DXF) get a background matching their content – dark lines on white, light content on dark blue – instead of disappearing on a dark background in the dark theme. Thin lines of large images survive downscaling. Existing previews are regenerated on update. Numbers in the category bar are easier to read.
+- Removing a library waited for a running scan (for example of a NAS folder) and ended in the browser with "NetworkError". It now runs in the background ("Removing …"), cancels a scan of that library and resumes after a restart. Longer changes (grouping, relinking, upload folder) run to completion even if the browser loses the connection.
+- Windows: a click into the console window (selection mode) could pause the server; selection mode is disabled.
+- Understandable message when the server doesn't respond.
+- Category bar: badges wrap instead of scrolling horizontally; the scrollbar appeared right below the badges on hover.
+- Windows: libraries on network shares were stored and displayed as `\\?\UNC\nas\share`, which Explorer and file dialogs don't accept; now `\\nas\share` (existing libraries are converted on update).
 
-### Migrationen
-- 0006 (`grouping_subfolders`/`subfolders`), 0007 (`last_scan_report`), 0008 (`problem_ack`) – nur ergänzend. Einmalige Daten-Migration: SVG-Vorschauen neu erzeugen, UNC-Pfade von Libraries umstellen.
+### Migrations
+- 0006 (`grouping_subfolders`/`subfolders`), 0007 (`last_scan_report`), 0008 (`problem_ack`) – additive only. One-time data migration: regenerate SVG previews, convert UNC paths of libraries.
 
 ## [0.2.0] – 2026-09-29
 
-### Neu
-- FreeCAD-Exporte (`Dokument-Body.stl`, `.step`, `.3mf`, `.obj`) werden dem Design ihres `Dokument.FCStd` zugeordnet; bestehende Libraries werden beim Update einmalig neu gruppiert.
-- Ordnerpfade sind durchsuchbar (inkl. Teilwörter und Tippfehler); Treffer nur im Ordnerpfad ranken nach Namens-, Tag- und Dateinamen-Treffern. Neuer Filter `ordner:`/`folder:` und Ordner-Facette mit Drill-down.
-- Ordnernamen als Tags (Opt-in pro Library) mit Ignore-Liste und Vorschau vor dem Anwenden; automatisch vergebene Tags sind markiert, vom User entfernte kommen nicht zurück, alle lassen sich gesammelt entfernen.
-- Umbenennen/Verschieben: Rename-Events des Watchers werden ohne erneutes Hashen übernommen, auch für ganze Ordner; der Rescan hasht nur noch Kandidaten mit gleicher Größe und Änderungszeit. Ordner-Einstellungen wandern mit (verwaiste Einstellungen lassen sich neu zuweisen). Automatische Design-Namen folgen Umbenennungen, bis der Name bearbeitet wird. Dateien lassen sich über Library-Grenzen hinweg wiederfinden.
-- Neu zuordnen: Fehlende Dateien können auf der Detailseite und in der neuen Ansicht „Fehlende Dateien“ einer vorhandenen Datei zugeordnet werden – mit Vorschlägen nach Plausibilität; dabei werden Designs samt Metadaten zusammengeführt.
-- Ordner für neue Libraries werden in einem Ordner-Browser ausgewählt statt als Pfad eingetippt.
-- `scripts/run-local.sh` startet eine lokale Testinstanz (Port 8090).
-- Fotos (z. B. vom fertigen Stück) lassen sich auf der Detailseite per „Foto hinzufügen“ oder Drag & Drop auf die Vorschau hochladen; sie werden Titelbild.
-- Übersichtlichere Filter: Kategorien als Leiste über den Ergebnissen (statt doppelt in Seitenleiste und Filterspalte), aktive Filter als entfernbare Chips, Filtergruppen einklappbar mit Checkbox zum Einschließen und eigenem Knopf zum Ausschließen, Tag-Suche und sichtbarer Schalter „alle/eines“. Karten zeigen die Dateiformate statt Farbpunkten. Seitenleiste nur noch mit Orten, inkl. „Fehlende Dateien“.
-- LightBurn-Projekte (`.lbrn2`, `.lbrn` best effort): eingebettetes Vorschaubild, Layer mit Leistung/Geschwindigkeit, Notizen (durchsuchbar). Geprüft an einer echten Datei.
-- Windows: `scripts/build-windows.sh` baut ein ZIP mit `kramuri.exe` (Doppelklick startet und öffnet den Browser, Daten neben der exe), Beispielkonfiguration und Anleitung. Ordner-Browser mit Laufwerken und Windows-Pfaden.
-- Port wählbar per `--port`/`KRAMURI_PORT`; ist der Standardport 8080 belegt, wird der nächste freie genommen. Neue Optionen `--bind`, `--data-dir`, `--config`, `--no-browser`, `--help`.
-- Eigene Titel für Designs: der Name aus den Dateien bleibt durchsuchbar, wird unter dem Titel angezeigt und folgt weiter Umbenennungen; Titel leeren oder „Wiederherstellen“ zeigt ihn wieder an.
-- DXF-Zeichnungen bekommen eine gerenderte Vorschau, Maße, Einheit, Layer und Texte (durchsuchbar).
-- Vorschaubilder aus CAD-, Slicer- und Laser-Dateien sowie SVGs werden auf den Inhalt zugeschnitten: das Bauteil füllt die Vorschau und sitzt mittig (Fotos bleiben unverändert). Bestehende Vorschauen werden beim Update neu erzeugt.
-- 3MF (geprüft an Bambu-Studio-Dateien): Vorschau zeigt den Bauteil-Render statt eines evtl. kleinen Designer-Fotos; Beschreibung, Lizenz und Designer werden sauber angezeigt und sind durchsuchbar.
+### Added
+- FreeCAD exports (`Document-Body.stl`, `.step`, `.3mf`, `.obj`) are assigned to the design of their `Document.FCStd`; existing libraries are regrouped once on update.
+- Folder paths are searchable (including partial words and typos); matches only in the folder path rank below matches in names, tags and file names. New filter `ordner:`/`folder:` and a folder facet with drill-down.
+- Folder names as tags (opt-in per library) with an ignore list and a preview before applying; automatically assigned tags are marked, tags removed by the user don't come back, and all of them can be removed at once.
+- Rename/move: rename events of the watcher are applied without rehashing, also for whole folders; the rescan only hashes candidates with the same size and modification time. Folder settings move along (orphaned settings can be reassigned). Automatic design names follow renames until the name is edited. Files can be found again across library boundaries.
+- Relink: missing files can be assigned to an existing file on the detail page and in the new "Missing files" view – with suggestions ranked by plausibility; designs are merged including their metadata.
+- Folders for new libraries are picked in a folder browser instead of typing the path.
+- `scripts/run-local.sh` starts a local test instance (port 8090).
+- Photos (for example of the finished piece) can be uploaded on the detail page via "Add photo" or by dragging them onto the preview; they become the cover image.
+- Clearer filters: categories as a bar above the results (instead of twice in the sidebar and the filter column), active filters as removable chips, collapsible filter groups with a checkbox to include and a separate button to exclude, tag search and a visible "all/any" switch. Cards show the file formats instead of coloured dots. The sidebar only lists places, including "Missing files".
+- LightBurn projects (`.lbrn2`, `.lbrn` best effort): embedded preview, layers with power/speed, notes (searchable). Verified with a real file.
+- Windows: `scripts/build-windows.sh` builds a ZIP with `kramuri.exe` (a double click starts it and opens the browser, data next to the exe), an example configuration and a guide. Folder browser with drives and Windows paths.
+- Port selectable via `--port`/`KRAMURI_PORT`; if the default port 8080 is taken, the next free one is used. New options `--bind`, `--data-dir`, `--config`, `--no-browser`, `--help`.
+- Custom titles for designs: the name derived from the files stays searchable, is shown below the title and keeps following renames; clearing the title or "Restore" shows it again.
+- DXF drawings get a rendered preview, dimensions, unit, layers and texts (searchable).
+- Previews from CAD, slicer and laser files as well as SVGs are cropped to their content: the part fills the preview and is centred (photos stay unchanged). Existing previews are regenerated on update.
+- 3MF (verified with Bambu Studio files): the preview shows the part render instead of a possibly small designer photo; description, license and designer are displayed cleanly and are searchable.
 
-### Geändert
-- Standard-Adresse ohne Konfiguration ist `127.0.0.1:8080` (nur lokal); das Docker-Image bleibt bei `0.0.0.0:8080`.
+### Changed
+- The default address without configuration is `127.0.0.1:8080` (local only); the Docker image stays at `0.0.0.0:8080`.
 
-### Migrationen
-- 0002 (Suchindex neu, wird beim Start aufgebaut), 0003 (Tag-Herkunft, Tombstones, Ordner-Tag-Einstellungen), 0004 (`name_is_auto`), 0005 (`default_name`) – nur ergänzend, keine Nutzerdaten gehen verloren. Einmalige Daten-Migrationen: FreeCAD-Exporte neu gruppieren, `name_is_auto` und `default_name` ableiten, vorhandene LightBurn-/DXF-Dateien neu verarbeiten.
+### Migrations
+- 0002 (new search index, built on start), 0003 (tag origin, tombstones, folder tag settings), 0004 (`name_is_auto`), 0005 (`default_name`) – additive only, no user data is lost. One-time data migrations: regroup FreeCAD exports, derive `name_is_auto` and `default_name`, reprocess existing LightBurn/DXF files.
 
 ## [0.1.0] – 2026-09-27
 
-Erstes Feedback-Release.
+First feedback release.
 
-### Neu
-- Libraries: bestehende Ordner (nur lesend) und verwaltete Upload-Ablage; phasenweise, fortsetzbare Initialisierung mit Fortschrittsanzeige; Watcher plus periodischer Rescan; Offline-Erkennung.
-- Designs: Gruppierung nach Dateinamen-Stamm oder Ordner (pro Library und Unterordner), Zusammenführen/Aufteilen auch über Library-Grenzen, manuelle Zuordnungen bleiben erhalten.
-- Verschiebe-Erkennung über blake3-Hash, fehlende Dateien mit Frist, Duplikat-Hinweise.
-- Vorschauen und Metadaten für SVG, PNG/JPEG/WebP, STL, 3MF, STEP, G-Code (vorläufig), FreeCAD (vorläufig); STL/3MF-Vorschau im Browser; 3D-Viewer.
-- Suche: FTS5 mit Diakritika-Entfernung, Präfix- und Teilwortsuche, Tippfehlertoleranz, „Meintest du …?“, Facetten, Filtersyntax, Sortierung.
-- Tags, Favoriten, Collections mit eigener Reihenfolge.
-- Upload, ZIP-Import (mit Zip-Slip-/Zip-Bomb-Schutz), Download einzelner Dateien und ganzer Designs, Export des DesignManifest v1.
-- Optionales Passwort, CSRF-Schutz, Deutsch/Englisch, Hell/Dunkel, eigene Themes mit Editor, eigenes CSS.
-- `kramuri backup` für konsistente Datenbank-Backups.
-- Multi-Arch-Dockerfile (linux/amd64, linux/arm64).
+### Added
+- Libraries: existing folders (read-only) and a managed upload store; initialisation in phases, resumable, with progress display; watcher plus periodic rescan; offline detection.
+- Designs: grouping by file name stem or folder (per library and subfolder), merge/split also across libraries, manual assignments are kept.
+- Move detection via blake3 hash, missing files with a retention period, duplicate hints.
+- Previews and metadata for SVG, PNG/JPEG/WebP, STL, 3MF, STEP, G-code (preliminary), FreeCAD (preliminary); STL/3MF previews rendered in the browser; 3D viewer.
+- Search: FTS5 with diacritics removal, prefix and partial-word search, typo tolerance, "Did you mean …?", facets, filter syntax, sorting.
+- Tags, favourites, collections with custom order.
+- Upload, ZIP import (with zip-slip/zip-bomb protection), download of single files and whole designs, export of DesignManifest v1.
+- Optional password, CSRF protection, German/English, light/dark, custom themes with editor, custom CSS.
+- `kramuri backup` for consistent database backups.
+- Multi-arch Dockerfile (linux/amd64, linux/arm64).
 
-### Verifikation
-- FreeCAD- und STL-Handler an echten Dateien geprüft. G-Code- und 3MF-Handler sind vorläufig (nur synthetische Testdateien).
+### Verification
+- FreeCAD and STL handlers verified with real files. G-code and 3MF handlers are preliminary (synthetic test files only).
 
-### Bekannte Einschränkungen
-- LightBurn-Dateien ohne Vorschau und Metadaten (Handler folgt nach Prüfung echter Dateien).
-- Docker-Image nur in der CI gebaut, noch nicht auf einem Raspberry Pi getestet.
-- Keine Vorschau für DXF, PDF, STEP.
+### Known limitations
+- LightBurn files without preview and metadata (handler follows after checking real files).
+- Docker image only built in CI, not yet tested on a Raspberry Pi.
+- No preview for DXF, PDF, STEP.
