@@ -31,7 +31,9 @@ Then open <http://localhost:8080> and add the folders `/libraries/laser` and `/l
 
 ## Windows
 
-The Windows package is a ZIP: `scripts/build-windows.sh` cross-builds on Linux (needs `mingw-w64`) and writes `dist/kramuri-<version>-windows-x64.zip` containing the folder `Kramuri`: `kramuri.exe` (web UI embedded, no installation), `kramuri.toml.beispiel`, `LIESMICH.txt`. A double click starts Kramuri and opens the browser; data is stored in `data` next to the exe. Update by extracting a new ZIP over the existing folder.
+Download `kramuri-<version>-windows-x64.zip` from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest). It contains the folder `Kramuri` with `kramuri.exe` (web UI embedded, no installation), `kramuri.toml.beispiel` (example configuration) and `LIESMICH.txt` (short guide). A double click starts Kramuri and opens the browser; data is stored in `data` next to the exe. To update, extract a new ZIP over the existing folder; `data` is not part of the ZIP and stays untouched.
+
+To build the ZIP yourself: `scripts/build-windows.sh` cross-builds on Linux (needs `mingw-w64`) and writes `dist/kramuri-<version>-windows-x64.zip`.
 
 ## Configuration
 

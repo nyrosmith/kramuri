@@ -52,7 +52,9 @@ docker run -d --name kramuri -p 8080:8080 \
 
 Open <http://localhost:8080>, add `/libraries/laser` under **Libraries**, and Kramuri starts indexing. The library is usable as soon as the inventory is done; previews follow in the background.
 
-Windows (a portable ZIP, no installation), all configuration options and hardware notes: see [Installation and configuration](docs/installation.md).
+**Windows:** download `kramuri-<version>-windows-x64.zip` from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest), unpack it and double-click `kramuri.exe`. No installation needed; the browser opens automatically.
+
+All configuration options and hardware notes: see [Installation and configuration](docs/installation.md).
 
 ## Documentation
 
