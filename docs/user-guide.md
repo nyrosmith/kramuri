@@ -1,0 +1,40 @@
+# User guide
+
+← [Back to README](../README.md)
+
+## Features in detail
+
+- **Libraries:** existing folders (read-only) plus a managed store for uploads. Initialisation in phases (inventory → checksums → previews), usable right after the inventory and resumable after a restart. File system watcher plus periodic rescan; reachability check for offline folders (for example an unmounted NAS).
+- **Designs:** automatic grouping detects project folders regardless of their layout, splits collections of separate motifs and groups loose files by name; packs split by format (`SVG - 140`, `DXF - 140`) become one design per motif. Alternatives per library or folder: same name stem, folder = design, folder with subfolders = design. Merge and split designs, also across libraries; manual assignments survive rescans.
+- **Change detection:** moves and renames via content hash, missing files with a retention period (default 30 days), offline detection, duplicate hints.
+- **Previews and metadata:** SVG (rendered without external resources), images, thumbnails from 3MF, G-code, FreeCAD, CorelDRAW, DWG and Illustrator/EPS, Sure Cuts A Lot cut paths, binary and ASCII DXF, STEP headers, slicer info (print time, filament, layer height). STL/3MF are rendered in the browser; 3D viewer for STL/3MF.
+- **Search:** full text over names, tags, file names and folder paths with prefix and substring matching (`fuchs` finds `Weihnachtsfuchs_v2.svg`), typo tolerance, "did you mean", facets and a filter syntax: `kat:laser tag:holz -tag:test fav:ja fuchs`.
+- **Organisation:** tags (also for multiple designs at once, rename, merge, optional tags from folder names), favourites, collections with custom order, rename and move files.
+- **Upload and export:** single and multiple upload, ZIP import as a design, download of single files and whole designs as ZIP, export of the [DesignManifest](manifest.md).
+- **Open locally:** "Open" and "Show in folder" for each file when the browser runs on the same machine as Kramuri.
+- **Backup:** manual and scheduled backups of the database, download of backups ([details](backup.md)).
+- **Theming:** all colours, spacing and fonts as design tokens, theme files, editor with live preview, custom CSS ([docs](theming.md)).
+- **API for external tools:** token-based import endpoint ([details](api.md)).
+
+## Search filter syntax
+
+| Key | Meaning | Example |
+|---|---|---|
+| `kat:` / `cat:` | Category (id or name: `cad`, `3d`, `vektor`, `laser`, `gcode`, `bild`, `dokument`) | `kat:laser` |
+| `tag:` | Tag; several `tag:` = AND, comma = OR | `tag:holz tag:acryl,glas` |
+| `typ:` / `type:` | File type or extension | `typ:lbrn2`, `typ:stp` |
+| `lib:` | Library | `lib:"NAS Laser"` |
+| `col:` | Collection | `col:"Weihnachten 2024"` |
+| `ordner:` / `folder:` | Folder path within the library (prefix, whole folders) | `ordner:Weihnachten/Sterne` |
+| `fav:` | Favourite | `fav:ja`, `fav:nein` |
+| `status:` | `fehlend` / `missing`, `duplikat` / `duplicate` | `status:missing` |
+| `-` | excludes | `-tag:test`, `-kat:bild` |
+
+Examples: `kat:laser tag:holz -tag:test fav:ja fuchs`, `typ:stl tag:petg`, `status:missing`.
+
+## Related documentation
+
+- [Theming](theming.md): colours, fonts, theme files, custom CSS
+- [Backup and restore](backup.md)
+- [DesignManifest](manifest.md): the export format for designs
+- [API for external tools](api.md)

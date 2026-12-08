@@ -1,35 +1,35 @@
-# DesignManifest (Version 1)
+# DesignManifest (version 1)
 
-Das `DesignManifest` beschreibt ein Design mit allen fachlichen Metadaten und seiner Dateiliste. Im MVP dient es dem Export (Detailseite → „Manifest exportieren“, und als `kramuri-manifest.json` in jedem Design-ZIP). Später wird es Sidecar- und Austauschformat – das Schema ist deshalb stabil.
+The `DesignManifest` describes a design with all its descriptive metadata and its file list. In the MVP it is used for export (detail page → "Export manifest", and as `kramuri-manifest.json` in every design ZIP). Later it will become a sidecar and exchange format – the schema is therefore stable.
 
-## Kompatibilitätsregeln
+## Compatibility rules
 
-- `version` wird nur bei inkompatiblen Änderungen erhöht (Feld entfernt, Bedeutung geändert).
-- Neue Felder sind optional; Leser müssen unbekannte Felder ignorieren.
-- Fehlende optionale Felder haben die unten genannten Defaults.
+- `version` is only increased for incompatible changes (field removed, meaning changed).
+- New fields are optional; readers must ignore unknown fields.
+- Missing optional fields have the defaults listed below.
 
-## Beispiel
+## Example
 
 ```json
 {
   "$schema": "https://kramuri.invalid/schema/design-manifest",
   "version": 1,
-  "name": "Fuchs",
-  "description": "Schild für die Werkstatttür",
-  "source": "https://example.org/fuchs",
+  "name": "Fox",
+  "description": "Sign for the workshop door",
+  "source": "https://example.org/fox",
   "license": "CC-BY-4.0",
-  "tags": ["holz", "tier"],
-  "cover": "fuchs.jpg",
+  "tags": ["wood", "animal"],
+  "cover": "fox.jpg",
   "files": [
     {
-      "path": "fuchs.svg",
+      "path": "fox.svg",
       "hash": "blake3:6a1e…",
       "size": 18234,
       "type": "svg",
       "category": "vector"
     },
     {
-      "path": "fuchs.jpg",
+      "path": "fox.jpg",
       "hash": "blake3:0c4f…",
       "size": 402113,
       "type": "jpeg",
@@ -43,26 +43,26 @@ Das `DesignManifest` beschreibt ein Design mit allen fachlichen Metadaten und se
 }
 ```
 
-## Felder
+## Fields
 
-| Feld | Typ | Pflicht | Bedeutung |
+| Field | Type | Required | Meaning |
 |---|---|---|---|
-| `$schema` | String | ja | Kennung des Formats |
-| `version` | Zahl | ja | Schema-Version, aktuell `1` |
-| `name` | String | ja | Design-Name |
-| `description` | String | nein (`""`) | Beschreibung (Freitext) |
-| `source` | String | nein (`""`) | Quelle, URL oder Freitext |
-| `license` | String | nein (`""`) | Lizenz (Freitext, z. B. SPDX-Kennung) |
-| `tags` | String[] | nein (`[]`) | Normalisierte Tags (klein, NFC, getrimmt). `:` ist für strukturierte Tags reserviert. |
-| `cover` | String | nein | `path` der manuell gewählten Titelbild-Datei; fehlt bei automatischer Wahl |
-| `files` | Objekt[] | ja | Dateien des Designs |
-| `files[].path` | String | ja | Relativer, `/`-getrennter Pfad im Design (identisch mit dem Pfad im Design-ZIP). Dateien der Managed Library behalten ihre Unterordner, Dateien externer Libraries ihren Dateinamen; Kollisionen erhalten ` (2)`. |
-| `files[].hash` | String | nein | `blake3:<hex>` des Inhalts; fehlt, wenn noch nicht berechnet |
-| `files[].size` | Zahl | ja | Größe in Bytes |
-| `files[].type` | String | ja | Dateityp-ID der Registry (`svg`, `lbrn2`, `fcstd`, `step`, `stl`, `3mf`, `gcode`, `png`, `jpeg`, …, `unknown`) |
-| `files[].category` | String | ja | Kategorie-ID (`cad`, `mesh`, `vector`, `machine_code`, `image`, `document`, `other`) |
-| `created_at`, `updated_at` | Zahl | ja | Unix-Zeit (Sekunden) des Designs |
-| `exported_at` | Zahl | ja | Unix-Zeit des Exports |
-| `generator` | String | ja | Erzeugende Software und Version |
+| `$schema` | string | yes | Format identifier |
+| `version` | number | yes | Schema version, currently `1` |
+| `name` | string | yes | Design name |
+| `description` | string | no (`""`) | Description (free text) |
+| `source` | string | no (`""`) | Source, URL or free text |
+| `license` | string | no (`""`) | License (free text, e.g. SPDX identifier) |
+| `tags` | string[] | no (`[]`) | Normalized tags (lowercase, NFC, trimmed). `:` is reserved for structured tags. |
+| `cover` | string | no | `path` of the manually chosen cover file; absent when chosen automatically |
+| `files` | object[] | yes | Files of the design |
+| `files[].path` | string | yes | Relative, `/`-separated path within the design (identical to the path in the design ZIP). Files of the managed library keep their subfolders, files of external libraries keep their file name; collisions get ` (2)`. |
+| `files[].hash` | string | no | `blake3:<hex>` of the content; absent if not yet computed |
+| `files[].size` | number | yes | Size in bytes |
+| `files[].type` | string | yes | File type ID from the registry (`svg`, `lbrn2`, `fcstd`, `step`, `stl`, `3mf`, `gcode`, `png`, `jpeg`, …, `unknown`) |
+| `files[].category` | string | yes | Category ID (`cad`, `mesh`, `vector`, `machine_code`, `image`, `document`, `other`) |
+| `created_at`, `updated_at` | number | yes | Unix time (seconds) of the design |
+| `exported_at` | number | yes | Unix time of the export |
+| `generator` | string | yes | Generating software and version |
 
-Kategorien des Designs werden nicht gespeichert – sie ergeben sich aus den Dateien.
+Categories of the design are not stored – they result from the files.

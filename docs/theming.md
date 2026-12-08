@@ -1,14 +1,14 @@
 # Theming
 
-Die Oberfläche von Kramuri ist vollständig über **Design-Tokens** (CSS Custom Properties) gestaltet. Komponenten-CSS enthält keine festen Farben, Abstände, Radien, Schatten oder Schriftwerte – Stylelint verhindert das. Auch der 3D-Viewer liest seine Farben aus den Tokens.
+The Kramuri UI is styled entirely through **design tokens** (CSS custom properties). Component CSS contains no hard-coded colors, spacing, radii, shadows or font values – Stylelint enforces this. The 3D viewer also reads its colors from the tokens.
 
-## Theme-Datei
+## Theme file
 
-Ein Theme ist eine JSON-Datei:
+A theme is a JSON file:
 
 ```json
 {
-  "name": "Werkstatt Grün",
+  "name": "Workshop Green",
   "author": "Alex",
   "schemaVersion": 1,
   "base": "dark",
@@ -22,39 +22,39 @@ Ein Theme ist eine JSON-Datei:
 }
 ```
 
-| Feld            | Bedeutung                                                                                    |
+| Field           | Meaning                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| `name`          | Anzeigename (Pflicht)                                                                        |
+| `name`          | Display name (required)                                                                      |
 | `author`        | optional                                                                                     |
-| `schemaVersion` | Version des Token-Schemas, aktuell `1` (Pflicht)                                             |
-| `base`          | `light` oder `dark` (Pflicht). Nicht gesetzte Tokens kommen aus diesem mitgelieferten Theme. |
-| `tokens`        | Token-Namen **ohne** führendes `--` → CSS-Wert                                               |
+| `schemaVersion` | Version of the token schema, currently `1` (required)                                        |
+| `base`          | `light` or `dark` (required). Tokens that are not set come from this bundled theme.          |
+| `tokens`        | Token names **without** the leading `--` → CSS value                                         |
 
-Beim Laden wird jede Datei validiert: unbekannte Tokens und ungültige Werte (falscher Typ, `url()`, `;`, `{`, `}` …) werden ignoriert und gemeldet, der Rest des Themes wird trotzdem verwendet.
+Every file is validated on load: unknown tokens and invalid values (wrong type, `url()`, `;`, `{`, `}` …) are ignored and reported; the rest of the theme is still used.
 
-Die mitgelieferten Themes (`web/src/theme/themes/light.json`, `dark.json`) nutzen dasselbe Format und definieren alle Tokens.
+The bundled themes (`web/src/theme/themes/light.json`, `dark.json`) use the same format and define all tokens.
 
-## Themes verwenden und teilen
+## Using and sharing themes
 
-- **Auswahl:** Einstellungen → Darstellung. Standard ist „System“ (folgt `prefers-color-scheme`). Der Wechsel wirkt sofort, ohne Neuladen.
-- **Datei-Themes:** JSON-Dateien im Ordner `themes/` des Datenverzeichnisses werden beim Öffnen der Einstellungen eingelesen. So lassen sich Themes per Datei verteilen.
-- **Import/Export:** In den Einstellungen lässt sich eine Theme-Datei importieren (landet in `themes/`) und jedes Theme als JSON exportieren.
-- **Editor:** Die wichtigsten Tokens (Farben, Radius, Schrift) lassen sich mit Live-Vorschau anpassen und als neues Theme speichern.
-- **Eigenes CSS:** Für Fortgeschrittene gibt es ein Feld für zusätzliches CSS, das nach dem Theme geladen wird und Komponenten überschreiben kann.
+- **Selection:** Settings → Appearance. The default is "System" (follows `prefers-color-scheme`). Switching takes effect immediately, without a reload.
+- **File themes:** JSON files in the `themes/` folder of the data directory are read when the settings are opened. This allows themes to be distributed as files.
+- **Import/export:** In the settings, a theme file can be imported (it ends up in `themes/`) and any theme can be exported as JSON.
+- **Editor:** The most important tokens (colors, radius, font) can be adjusted with a live preview and saved as a new theme.
+- **Custom CSS:** For advanced users there is a field for additional CSS that is loaded after the theme and can override components.
 
-## Versionierung
+## Versioning
 
-`schemaVersion` wird nur bei inkompatiblen Änderungen (Token umbenannt/entfernt) erhöht. Neue Tokens sind abwärtskompatibel, weil fehlende Tokens aus dem Basis-Theme kommen.
+`schemaVersion` is only increased for incompatible changes (token renamed/removed). New tokens are backward compatible because missing tokens come from the base theme.
 
-## Kontrast
+## Contrast
 
-Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test.ts`) berechnet das Kontrastverhältnis aller relevanten Token-Paare (`CONTRAST_PAIRS` in `schema.ts`): Text 4,5:1, UI-Elemente/Icons 3:1. Für eigene Themes empfiehlt sich derselbe Maßstab.
+The bundled themes meet WCAG AA. A test (`web/src/theme/theme.test.ts`) computes the contrast ratio of all relevant token pairs (`CONTRAST_PAIRS` in `schema.ts`): text 4.5:1, UI elements/icons 3:1. The same standard is recommended for custom themes.
 
-## Token-Referenz
+## Token reference
 
 **Surfaces**
 
-| Token                    | Hell                  | Dunkel                |
+| Token                    | Light                 | Dark                  |
 | ------------------------ | --------------------- | --------------------- |
 | `--color-bg`             | `#eef0f4`             | `#181c25`             |
 | `--color-surface`        | `#fbfbfd`             | `#1f2430`             |
@@ -68,7 +68,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Text**
 
-| Token                 | Hell      | Dunkel    |
+| Token                 | Light     | Dark      |
 | --------------------- | --------- | --------- |
 | `--color-text`        | `#1f2430` | `#e6e9ef` |
 | `--color-text-muted`  | `#4e5668` | `#a3abbc` |
@@ -76,7 +76,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Accent**
 
-| Token                      | Hell      | Dunkel    |
+| Token                      | Light     | Dark      |
 | -------------------------- | --------- | --------- |
 | `--color-accent`           | `#a8500a` | `#f28c28` |
 | `--color-accent-hover`     | `#8f4408` | `#f5a04f` |
@@ -88,7 +88,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **States**
 
-| Token                       | Hell      | Dunkel    |
+| Token                       | Light     | Dark      |
 | --------------------------- | --------- | --------- |
 | `--color-danger`            | `#b3261e` | `#f0746a` |
 | `--color-danger-text`       | `#ffffff` | `#1a0706` |
@@ -101,7 +101,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Categories (icons and chips)**
 
-| Token                      | Hell      | Dunkel    |
+| Token                      | Light     | Dark      |
 | -------------------------- | --------- | --------- |
 | `--color-cat-cad`          | `#2f64ad` | `#74a6ea` |
 | `--color-cat-mesh`         | `#7449a8` | `#b08ae6` |
@@ -113,7 +113,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **3D viewer**
 
-| Token                  | Hell      | Dunkel    |
+| Token                  | Light     | Dark      |
 | ---------------------- | --------- | --------- |
 | `--color-viewer-bg`    | `#e3e6ec` | `#141820` |
 | `--color-viewer-model` | `#e0802a` | `#f28c28` |
@@ -121,7 +121,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Spacing scale**
 
-| Token       | Hell   | Dunkel |
+| Token       | Light  | Dark   |
 | ----------- | ------ | ------ |
 | `--space-1` | `4px`  | `4px`  |
 | `--space-2` | `8px`  | `8px`  |
@@ -134,7 +134,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Radii**
 
-| Token           | Hell    | Dunkel  |
+| Token           | Light   | Dark    |
 | --------------- | ------- | ------- |
 | `--radius-sm`   | `4px`   | `4px`   |
 | `--radius-md`   | `6px`   | `6px`   |
@@ -143,7 +143,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Shadows**
 
-| Token         | Hell                              | Dunkel                         |
+| Token         | Light                             | Dark                           |
 | ------------- | --------------------------------- | ------------------------------ |
 | `--shadow-sm` | `0 1px 2px rgb(31 36 48 / 10%)`   | `0 1px 2px rgb(0 0 0 / 40%)`   |
 | `--shadow-md` | `0 4px 14px rgb(31 36 48 / 12%)`  | `0 4px 14px rgb(0 0 0 / 45%)`  |
@@ -151,7 +151,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Typography**
 
-| Token                  | Hell                                                                         | Dunkel                                                                       |
+| Token                  | Light                                                                        | Dark                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `--font-sans`          | `"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`  | `"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`  |
 | `--font-mono`          | `ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace` | `ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace` |
@@ -169,7 +169,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Layout**
 
-| Token                | Hell     | Dunkel   |
+| Token                | Light    | Dark     |
 | -------------------- | -------- | -------- |
 | `--size-sidebar`     | `232px`  | `232px`  |
 | `--size-header`      | `56px`   | `56px`   |
@@ -185,7 +185,7 @@ Die mitgelieferten Themes erfüllen WCAG AA. Ein Test (`web/src/theme/theme.test
 
 **Motion**
 
-| Token               | Hell    | Dunkel  |
+| Token               | Light   | Dark    |
 | ------------------- | ------- | ------- |
 | `--duration-fast`   | `120ms` | `120ms` |
 | `--duration-normal` | `200ms` | `200ms` |

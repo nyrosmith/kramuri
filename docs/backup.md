@@ -1,55 +1,55 @@
-# Backup und Wiederherstellung
+# Backup and restore
 
-## Was gesichert werden muss
+## What to back up
 
-Alles liegt im Datenverzeichnis (`KRAMURI_DATA_DIR`, im Container `/data`):
+Everything lives in the data directory (`KRAMURI_DATA_DIR`, `/data` in the container):
 
-| Pfad | Inhalt | Sichern? |
+| Path | Contents | Back up? |
 |---|---|---|
-| `kramuri.db` (+ `-wal`, `-shm`) | Datenbank: Designs, Tags, Collections, Favoriten, Metadaten, Zuordnungen, Einstellungen | **ja** – das Wichtigste |
-| `managed/` | Hochgeladene und importierte Dateien | **ja** |
-| `themes/` | Eigene Theme-Dateien | ja |
-| `kramuri.toml` | Konfiguration (falls verwendet) | ja |
-| `previews/` | Vorschau-Cache | nein – wird bei Bedarf neu erzeugt |
-| `tmp/` | Temporäre Dateien | nein |
+| `kramuri.db` (+ `-wal`, `-shm`) | Database: designs, tags, collections, favorites, metadata, assignments, settings | **yes** – the most important part |
+| `managed/` | Uploaded and imported files | **yes** |
+| `themes/` | Custom theme files | yes |
+| `kramuri.toml` | Configuration (if used) | yes |
+| `previews/` | Preview cache | no – regenerated when needed |
+| `tmp/` | Temporary files | no |
 
-Externe Libraries sichert man wie bisher; Kramuri verändert sie nicht.
+Back up external libraries as you did before; Kramuri does not modify them.
 
-## Sicherung in der Oberfläche
+## Backup in the UI
 
-Unter **Einstellungen → Sicherung**:
+Under **Settings → Backup**:
 
-- **Jetzt sichern** legt sofort eine Kopie der Datenbank an (`kramuri-JJJJMMTT-HHMMSS-manual.db`, Zeit in UTC).
-- **Automatisch sichern**: aus (Standard), alle 6 Stunden, täglich oder wöchentlich. Von den automatischen Sicherungen (`…-auto.db`) bleiben die letzten N, ältere werden gelöscht; manuelle Sicherungen werden nie automatisch gelöscht.
-- **Speicherort**: Standard `<Datenverzeichnis>/backups`, wählbar – sinnvoll ist ein anderes Laufwerk oder das NAS.
-- Sicherungen lassen sich dort auch herunterladen.
+- **Back up now** immediately creates a copy of the database (`kramuri-YYYYMMDD-HHMMSS-manual.db`, time in UTC).
+- **Automatic backup**: off (default), every 6 hours, daily or weekly. Of the automatic backups (`…-auto.db`) the last N are kept and older ones are deleted; manual backups are never deleted automatically.
+- **Location**: default `<data directory>/backups`, can be changed – a different drive or the NAS makes sense.
+- Backups can also be downloaded there.
 
-Gesichert wird nur die Datenbank (wie unten mit `kramuri backup`); `managed/` und `themes/` gehören zusätzlich ins eigene Backup.
+Only the database is backed up (same as `kramuri backup` below); `managed/` and `themes/` must additionally go into your own backup.
 
-## Datenbank im laufenden Betrieb sichern
+## Backing up the database while running
 
-Die Datenbank läuft im WAL-Modus. Einfaches Kopieren der `.db`-Datei während des Betriebs kann ein inkonsistentes Backup ergeben. Konsistent ist:
+The database runs in WAL mode. Simply copying the `.db` file while the server is running can produce an inconsistent backup. A consistent backup is made like this:
 
 ```sh
-# im Container
+# in the container
 docker exec kramuri kramuri backup /data/backup-$(date +%F).db
-# ohne Container
-KRAMURI_DATA_DIR=/pfad/zu/data kramuri backup /pfad/backup.db
+# without a container
+KRAMURI_DATA_DIR=/path/to/data kramuri backup /path/backup.db
 ```
 
-`kramuri backup` nutzt `VACUUM INTO` und erzeugt eine kompakte, in sich konsistente Kopie, während der Server weiterläuft. Alternativ auf dem Host mit dem SQLite-CLI: `sqlite3 kramuri.db ".backup backup.db"`.
+`kramuri backup` uses `VACUUM INTO` and produces a compact, self-consistent copy while the server keeps running. Alternatively, on the host with the SQLite CLI: `sqlite3 kramuri.db ".backup backup.db"`.
 
-Danach `managed/`, `themes/` und die Backup-Datei mit dem üblichen Werkzeug (restic, borg, rsync …) wegsichern. Liegt die Backup-Datei im Datenverzeichnis, alte Stände regelmäßig löschen.
+Then back up `managed/`, `themes/` and the backup file with your usual tool (restic, borg, rsync …). If the backup file is in the data directory, delete old copies regularly.
 
-Alternative ohne Kommando: Container stoppen, das ganze Datenverzeichnis kopieren, Container starten.
+Alternative without a command: stop the container, copy the whole data directory, start the container.
 
-## Wiederherstellen
+## Restoring
 
-1. Kramuri stoppen.
-2. Datenverzeichnis leeren bzw. neu anlegen.
-3. Die Backup-Datei als `kramuri.db` ablegen (keine alten `kramuri.db-wal`/`-shm` daneben liegen lassen), `managed/` und `themes/` zurückkopieren.
-4. Kramuri starten. Fehlende Vorschauen werden im Hintergrund neu erzeugt; externe Libraries werden beim Start gescannt.
+1. Stop Kramuri.
+2. Empty or recreate the data directory.
+3. Put the backup file in place as `kramuri.db` (do not leave old `kramuri.db-wal`/`-shm` files next to it) and copy `managed/` and `themes/` back.
+4. Start Kramuri. Missing previews are regenerated in the background; external libraries are scanned on startup.
 
-Ein Backup einer älteren Version kann mit einer neueren Version geöffnet werden – die Migrationen laufen beim Start automatisch und sind nur vorwärtsgerichtet. Der umgekehrte Weg (neueres Backup in ältere Version) wird nicht unterstützt.
+A backup from an older version can be opened with a newer version – migrations run automatically on startup and only go forward. The reverse (a newer backup in an older version) is not supported.
 
-Liegen externe Libraries nach der Wiederherstellung unter anderen Pfaden, den Pfad in **Libraries → Bearbeiten** anpassen. Dateien werden über ihren relativen Pfad wiedergefunden, verschobene über den Inhalts-Hash.
+If external libraries are at different paths after the restore, adjust the path under **Libraries → Edit**. Files are found again by their relative path; moved files are found by their content hash.

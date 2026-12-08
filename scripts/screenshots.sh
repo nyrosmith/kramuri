@@ -10,12 +10,10 @@ CHROME=$(command -v google-chrome || command -v chromium || command -v chromium-
 
 shot() {
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size="$3" \
-    --virtual-time-budget=8000 --lang=de-DE --screenshot="$OUT/$1.png" "$BASE$2" >/dev/null 2>&1
+    --virtual-time-budget=8000 --lang=en-US --screenshot="$OUT/$1.png" "$BASE$2" >/dev/null 2>&1
   echo "$OUT/$1.png"
 }
 
 shot overview "/" 1440,900
 shot search "/?q=kat:laser" 1440,900
 shot detail "/designs/${DETAIL_ID:-1}" 1440,1100
-shot libraries "/libraries" 1440,800
-shot settings "/settings" 1440,1000
