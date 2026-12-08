@@ -4,7 +4,7 @@ import s from './Settings.module.css';
 import { Button, ErrorBox, Field, ui } from '../components/ui';
 import { useI18n } from '../i18n';
 import type { Lang, TKey } from '../i18n';
-import { useInfo, useSession, useSetUserSettings, useUserSettings } from '../lib/hooks';
+import { useInfo, useSession, useSetUserSettings, useUpdate, useUserSettings } from '../lib/hooks';
 import { api } from '../api/client';
 import { useTheme } from '../theme/ThemeProvider';
 import type { ThemeEntry } from '../theme/ThemeProvider';
@@ -14,7 +14,8 @@ import { isValidTokenValue, resolveTokens, validateTheme } from '../theme/loader
 import { parseColor, toHex } from '../theme/color';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderPicker } from '../components/FolderPicker';
-import type { ApiToken, Storage, StorageFolder } from '../api/types';
+import type { ApiToken, Storage, StorageFolder, UpdateStatus } from '../api/types';
+import { UpdateDialog } from '../components/UpdateDialog';
 
 const SWATCH_TOKENS: TokenName[] = [
   'color-bg',
@@ -739,6 +740,68 @@ function Maintenance() {
   );
 }
 
+function UpdatesSection() {
+  const { t, fmtDate } = useI18n();
+  const qc = useQueryClient();
+  const update = useUpdate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [open, setOpen] = useState(false);
+  const run = async (fn: () => Promise<UpdateStatus>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      qc.setQueryData(['update'], await fn());
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const u = update.data;
+  if (!u) return null;
+  const latest = u.releases[0];
+  return (
+    <section className={s.section}>
+      <h2 className={s.sectionTitle}>{t('update.section')}</h2>
+      <label className={ui.hint}>
+        <input
+          type="checkbox"
+          checked={u.enabled}
+          disabled={u.locked || busy}
+          onChange={(e) =>
+            run(() => api.put<UpdateStatus>('/update/settings', { enabled: e.target.checked }))
+          }
+        />{' '}
+        {t('update.auto')}
+      </label>
+      <p className={ui.hint}>{u.locked ? t('update.locked') : t('update.autoHint')}</p>
+      <div className={ui.row}>
+        <Button
+          icon="refresh"
+          disabled={busy || u.checking}
+          onClick={() => run(() => api.post<UpdateStatus>('/update/check'))}
+        >
+          {busy || u.checking ? t('update.checking') : t('update.checkNow')}
+        </Button>
+        {latest ? (
+          <Button variant="primary" onClick={() => setOpen(true)}>
+            {t('update.available', { version: latest.version })}
+          </Button>
+        ) : (
+          u.checked_at && !u.error && <span className={ui.muted}>{t('update.upToDate')}</span>
+        )}
+      </div>
+      {u.checked_at && (
+        <p className={ui.hint}>{t('update.lastCheck', { date: fmtDate(u.checked_at) })}</p>
+      )}
+      {u.error && <ErrorBox error={new Error(t('update.checkFailed', { error: u.error }))} />}
+      <ErrorBox error={error} />
+      {open && <UpdateDialog status={u} onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
 function About() {
   const { t } = useI18n();
   const info = useInfo();
@@ -769,6 +832,7 @@ export function SettingsPage() {
       <StorageSection />
       <BackupSection />
       <Maintenance />
+      <UpdatesSection />
       <About />
     </div>
   );

@@ -52,6 +52,9 @@ pub struct Config {
     pub zip_max_ratio: u64,
     /// Session lifetime in days.
     pub session_days: u64,
+    /// Daily check for new releases on GitHub. `None` = chosen in the UI (default on);
+    /// a configured value locks the setting.
+    pub update_check: Option<bool>,
     /// Executable used for handler subprocesses (default: the running binary).
     #[serde(skip)]
     #[doc(hidden)]
@@ -96,6 +99,7 @@ impl Default for Config {
             zip_max_entries: 10_000,
             zip_max_ratio: 200,
             session_days: 30,
+            update_check: None,
             job_worker_exe: None,
             job_test_delay_ms: 0,
             open_browser: cfg!(windows),
@@ -205,6 +209,12 @@ impl Config {
         env_override!(zip_max_entries, "KRAMURI_ZIP_MAX_ENTRIES");
         env_override!(zip_max_ratio, "KRAMURI_ZIP_MAX_RATIO");
         env_override!(session_days, "KRAMURI_SESSION_DAYS");
+        if let Some(v) = get("KRAMURI_UPDATE_CHECK").filter(|v| !v.is_empty()) {
+            cfg.update_check = Some(
+                v.parse()
+                    .with_context(|| format!("invalid value for KRAMURI_UPDATE_CHECK: {v:?}"))?,
+            );
+        }
         if let Some(v) = get("KRAMURI_PASSWORD").filter(|v| !v.is_empty()) {
             cfg.password = Some(v);
         }
@@ -274,6 +284,9 @@ mod tests {
         assert_eq!(cfg.data_dir, PathBuf::from("/nonexistent/kramuri"));
         assert_eq!(cfg.job_concurrency, 3);
         assert_eq!(cfg.feedback_url, None);
+        assert_eq!(cfg.update_check, None);
+        let env = vec![("KRAMURI_UPDATE_CHECK".to_string(), "false".to_string())];
+        assert_eq!(Config::load_from(&env).unwrap().update_check, Some(false));
     }
 
     #[test]

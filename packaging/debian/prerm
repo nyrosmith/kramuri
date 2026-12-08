@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+if [ "$1" = "remove" ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl stop kramuri.service >/dev/null 2>&1 || true
+        if command -v loginctl >/dev/null 2>&1; then
+            for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
+                user=$(getent passwd "$uid" | cut -d: -f1) || continue
+                [ -n "$user" ] || continue
+                systemctl --user -M "$user@" stop kramuri.service >/dev/null 2>&1 || true
+            done
+        fi
+    fi
+    systemctl disable kramuri.service >/dev/null 2>&1 || true
+    systemctl --global disable kramuri.service >/dev/null 2>&1 || true
+fi

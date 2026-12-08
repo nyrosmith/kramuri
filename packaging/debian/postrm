@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+if [ "$1" = "purge" ]; then
+    # User data is never deleted, not even on purge.
+    cat <<'MSG'
+Kramuri was removed. Your data was kept:
+  system service: /var/lib/kramuri
+  desktop:        ~/.local/share/kramuri of each user
+Delete these folders yourself if you no longer need them.
+MSG
+fi

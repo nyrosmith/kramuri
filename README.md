@@ -30,7 +30,7 @@ Over the years, maker files pile up: LightBurn projects on the NAS, STL download
 - **Designs instead of loose files:** related files are grouped automatically, even across messy folder layouts; merge and split by hand when needed.
 - **Search that forgives typos:** full text over names, tags and paths, facets and a filter syntax such as `cat:laser tag:wood -tag:test fox`.
 - **Organise:** tags, favourites, collections; renames and moves are detected by content.
-- **Lean:** a single binary with an embedded web UI and SQLite, under 30 MB of RAM when idle (measured with 5,000 files). English and German UI, light and dark theme, custom themes, no telemetry.
+- **Lean:** a single binary with an embedded web UI and SQLite, under 30 MB of RAM when idle (measured with 5,000 files). English and German UI, light and dark theme, custom themes, no telemetry (the only outgoing request is a daily update check against GitHub, which can be switched off).
 
 | Search with filters | Design detail with metadata |
 |---|---|
@@ -52,6 +52,8 @@ docker run -d --name kramuri -p 8080:8080 \
 
 Open <http://localhost:8080>, add `/libraries/laser` under **Libraries**, and Kramuri starts indexing. The library is usable as soon as the inventory is done; previews follow in the background.
 
+**Debian, Ubuntu, Linux Mint, Raspberry Pi OS (64 bit):** download `kramuri_<version>_amd64.deb` (PC) or `_arm64.deb` (Raspberry Pi) from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest) and install it with `sudo apt install ./kramuri_<version>_amd64.deb`. Then start "Kramuri" from the application menu; on a server or Pi without desktop run `sudo systemctl enable --now kramuri` instead.
+
 **Windows:** download `kramuri-<version>-windows-x64.zip` from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest), unpack it and double-click `kramuri.exe`. No installation needed; the browser opens automatically.
 
 All configuration options and hardware notes: see [Installation and configuration](docs/installation.md).
@@ -61,7 +63,7 @@ All configuration options and hardware notes: see [Installation and configuratio
 - [Installation and configuration](docs/installation.md): Docker, Windows, environment variables, memory usage
 - [User guide](docs/user-guide.md): features in detail, search filter syntax
 - [Backup and restore](docs/backup.md) · [Theming](docs/theming.md) · [API for external tools](docs/api.md) · [DesignManifest](docs/manifest.md)
-- [Development](docs/development.md): build, tests, design decisions
+- [Development](docs/development.md): build, tests, design decisions · [Releasing](docs/releasing.md)
 
 ## Status
 

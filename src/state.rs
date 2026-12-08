@@ -16,6 +16,7 @@ pub struct App {
     pub indexer: Indexer,
     pub search: Arc<dyn SearchIndex>,
     pub env_password_hash: std::sync::OnceLock<Option<String>>,
+    pub update: crate::update::Updater,
 }
 
 impl App {

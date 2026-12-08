@@ -1,0 +1,13 @@
+#!/bin/sh
+# Start menu entry: make sure the user service runs, then open the web UI.
+systemctl --user start kramuri.service 2>/dev/null || true
+if command -v curl >/dev/null 2>&1; then
+    i=0
+    until curl -fs -o /dev/null http://localhost:8080/api/info || [ $i -ge 20 ]; do
+        sleep 0.25
+        i=$((i + 1))
+    done
+else
+    sleep 2
+fi
+exec xdg-open http://localhost:8080

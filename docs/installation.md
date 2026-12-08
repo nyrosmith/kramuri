@@ -28,10 +28,30 @@ Then open <http://localhost:8080> and add the folders `/libraries/laser` and `/l
 - All data lives in the `/data` volume (see [Backup](backup.md)).
 - The image runs as a user with UID 1000; mounted folders must be readable for it.
 - For access over the internet, put a reverse proxy with HTTPS in front and set a password.
+- Updates: Kramuri shows a notice with the release notes when a new release is out, but cannot replace itself inside a container. Run `git pull`, rebuild the image and start the container again with the same volumes; the data in `/data` is migrated on start.
+
+## Debian, Ubuntu, Linux Mint, Raspberry Pi OS
+
+Packages for Debian 12+, Ubuntu 22.04+, Linux Mint 21+ and Raspberry Pi OS (64 bit, bookworm or newer): download `kramuri_<version>_amd64.deb` (PC) or `kramuri_<version>_arm64.deb` (Raspberry Pi 4/5) from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest) and install it:
+
+```sh
+sudo apt install ./kramuri_<version>_amd64.deb
+```
+
+Kramuri can run in two ways; use one of them:
+
+- **Desktop (default):** a systemd user service that runs as the logged-in user, so libraries in the home folder are readable. It is enabled for all users and starts with every login; start it right away with "Kramuri" from the application menu or `systemctl --user start kramuri`, then open <http://localhost:8080>. Data: `~/.local/share/kramuri` (a `kramuri.toml` in that folder is read as configuration). Not wanted at login: `systemctl --user disable kramuri`.
+- **Server / Raspberry Pi:** a system service as the user `kramuri`, running without anyone logged in: `sudo systemctl enable --now kramuri`. Data: `/var/lib/kramuri`, configuration: `/etc/kramuri/kramuri.toml` (for access from the network set `bind = "0.0.0.0:8080"` and a password). The user `kramuri` needs read access to the library folders, e.g. `sudo setfacl -R -m u:kramuri:rX /srv/laser`. While the system service is enabled, the desktop service does not start.
+
+Updates: Kramuri shows a notice with the release notes, the matching package and the install command; installing the new `.deb` restarts running instances. Data is kept, also by `apt remove` and `apt purge`. 32-bit systems (armhf) are not supported.
+
+To build the packages yourself: `scripts/build-deb.sh amd64|arm64` (needs zig, `cargo-zigbuild`, `cargo-deb`) writes `dist/kramuri_<version>_<arch>.deb`; `scripts/smoke-deb.sh <package>` tests one in a fresh container.
 
 ## Windows
 
 Download `kramuri-<version>-windows-x64.zip` from the [latest release](https://github.com/nyrosmith/kramuri/releases/latest). It contains the folder `Kramuri` with `kramuri.exe` (web UI embedded, no installation), `kramuri.toml.example` (example configuration) and `README.txt` (short guide). A double click starts Kramuri and opens the browser; data is stored in `data` next to the exe. To update, extract a new ZIP over the existing folder; `data` is not part of the ZIP and stays untouched.
+
+Updates: Kramuri checks GitHub once a day for new releases and shows a notice with the release notes in the sidebar. "Update now" backs up the database, downloads the new package, verifies its SHA-256 checksum, replaces `kramuri.exe` and restarts. The previous program stays as `kramuri.exe.old` until the next start (rename it back if the new version does not start). Updating by hand still works as described above.
 
 To build the ZIP yourself: `scripts/build-windows.sh` cross-builds on Linux (needs `mingw-w64`) and writes `dist/kramuri-<version>-windows-x64.zip`.
 
@@ -65,6 +85,7 @@ Configuration via environment variables, optionally also via a TOML file (`KRAMU
 | `KRAMURI_ZIP_MAX_ENTRIES` | `10000` | ZIP import: max. number of entries |
 | `KRAMURI_ZIP_MAX_RATIO` | `200` | ZIP import: max. compression ratio per entry |
 | `KRAMURI_SESSION_DAYS` | `30` | Validity of a login |
+| `KRAMURI_UPDATE_CHECK` | – (on) | Daily check for new releases on GitHub (`true`/`false`). Unset: switchable under Settings → Updates; set: the setting is locked. |
 | `KRAMURI_LOG` | `info` | Log level (`error`, `warn`, `info`, `debug`, or filters such as `kramuri=debug`). Logs go to the console and to `<data dir>/logs` (one file per day, kept 14 days). A diagnostics package with logs and state is available under Settings → Maintenance. |
 
 Command line: `--port`, `--bind`, `--data-dir`, `--preview-dir`, `--upload-dir`, `--config`, `--no-browser` (take precedence over environment variables), `kramuri --help`. Further commands: `kramuri backup <target.db>` (consistent backup while running), `kramuri --version`.

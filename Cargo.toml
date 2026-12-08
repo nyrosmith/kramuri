@@ -29,8 +29,12 @@ quick-xml = "0.37"
 rand = "0.9"
 resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
 rust-embed = { version = "8", features = ["include-exclude"] }
+# TLS for the update check (ureq): ring instead of aws-lc-rs, which would need cmake/nasm
+# for the Windows cross-build.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "signal", "sync", "time", "process", "io-util"] }
@@ -41,6 +45,7 @@ tracing = "0.1"
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1"
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 walkdir = "2"
 webp = { version = "0.3", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
@@ -68,3 +73,39 @@ opt-level = 3
 lto = "thin"
 codegen-units = 4
 strip = true
+
+# Debian package (cargo-deb), built by scripts/build-deb.sh for amd64 and arm64.
+[package.metadata.deb]
+maintainer = "nyrosmith <https://github.com/nyrosmith>"
+copyright = "nyrosmith"
+license-file = ["LICENSE", "0"]
+extended-description = """\
+Self-hosted file manager for maker files (laser, 3D printing, CAD): previews, \
+search, tags and collections for existing folders, in the browser. Runs as a \
+desktop user service or as a system service."""
+section = "graphics"
+priority = "optional"
+# Fixed instead of $auto: dpkg-shlibdeps does not work for the cross-built binary.
+# glibc 2.35 = Ubuntu 22.04 / Linux Mint 21 / Debian 12 and newer (see scripts/build-deb.sh).
+depends = "libc6 (>= 2.35), libgcc-s1, fonts-dejavu-core"
+recommends = "xdg-utils, curl"
+# File name kramuri_<version>_<arch>.deb, as the update check expects it.
+revision = ""
+maintainer-scripts = "packaging/debian/"
+conf-files = ["/etc/kramuri/kramuri.toml"]
+assets = [
+    ["target/release/kramuri", "usr/bin/", "755"],
+    ["packaging/debian/kramuri.service", "usr/lib/systemd/system/kramuri.service", "644"],
+    ["packaging/debian/kramuri.user.service", "usr/lib/systemd/user/kramuri.service", "644"],
+    ["packaging/debian/kramuri.toml", "etc/kramuri/kramuri.toml", "644"],
+    ["packaging/debian/kramuri.desktop", "usr/share/applications/kramuri.desktop", "644"],
+    ["packaging/debian/open-kramuri", "usr/share/kramuri/open-kramuri", "755"],
+    ["packaging/debian/README.Debian", "usr/share/doc/kramuri/README.Debian", "644"],
+    ["packaging/icons/svg/icon.svg", "usr/share/icons/hicolor/scalable/apps/kramuri.svg", "644"],
+    ["packaging/icons/png/kramuri-16.png", "usr/share/icons/hicolor/16x16/apps/kramuri.png", "644"],
+    ["packaging/icons/png/kramuri-32.png", "usr/share/icons/hicolor/32x32/apps/kramuri.png", "644"],
+    ["packaging/icons/png/kramuri-48.png", "usr/share/icons/hicolor/48x48/apps/kramuri.png", "644"],
+    ["packaging/icons/png/kramuri-64.png", "usr/share/icons/hicolor/64x64/apps/kramuri.png", "644"],
+    ["packaging/icons/png/kramuri-128.png", "usr/share/icons/hicolor/128x128/apps/kramuri.png", "644"],
+    ["packaging/icons/png/kramuri-256.png", "usr/share/icons/hicolor/256x256/apps/kramuri.png", "644"],
+]

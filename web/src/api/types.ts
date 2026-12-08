@@ -325,3 +325,44 @@ export interface ApiToken {
   created_at: number;
   last_used_at: number | null;
 }
+
+export interface ReleaseNotes {
+  en: string | null;
+  de: string | null;
+  /** Whole release body (fallback without language markers). */
+  raw: string;
+}
+
+export interface Release {
+  version: string;
+  name: string | null;
+  published_at: string | null;
+  html_url: string;
+  notes: ReleaseNotes;
+  windows_asset: ReleaseAsset | null;
+  /** Debian package for the server's architecture. */
+  deb_asset: ReleaseAsset | null;
+}
+
+export interface ReleaseAsset {
+  name: string;
+  url: string;
+  size: number;
+  sha256: string | null;
+}
+
+export interface UpdateStatus {
+  current: string;
+  enabled: boolean;
+  /** Set by the configuration (KRAMURI_UPDATE_CHECK). */
+  locked: boolean;
+  install_mode: 'windows' | 'docker' | 'deb' | 'manual';
+  checked_at: number | null;
+  error: string | null;
+  /** Newer releases, newest first; empty = up to date. */
+  releases: Release[];
+  checking: boolean;
+  installing: boolean;
+  install_error: string | null;
+  repo_url: string;
+}

@@ -38,6 +38,7 @@ RUN apt-get update \
 COPY --from=build /kramuri /usr/local/bin/kramuri
 USER kramuri
 ENV KRAMURI_DATA_DIR=/data \
+    KRAMURI_CONTAINER=1 \
     KRAMURI_BIND=0.0.0.0:8080
 VOLUME ["/data"]
 EXPOSE 8080

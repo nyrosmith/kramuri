@@ -255,7 +255,8 @@ async fn serve(cfg: Config) -> Result<()> {
     let state = kramuri::init(cfg).await?;
     kramuri::indexer::spawn(state.clone());
     tokio::spawn(kramuri::backup::scheduler(state.clone()));
-    let app = kramuri::api::router(state);
+    tokio::spawn(kramuri::update::scheduler(state.clone()));
+    let app = kramuri::api::router(state.clone());
 
     let host = if local.ip().is_unspecified() || local.ip().is_loopback() {
         "localhost".to_string()
@@ -276,8 +277,28 @@ async fn serve(cfg: Config) -> Result<()> {
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown_signal())
+    .with_graceful_shutdown(shutdown_signal(state.clone()))
     .await?;
+    if let Some(exe) = state.update.restart_exe() {
+        restart(&exe)?;
+    }
+    Ok(())
+}
+
+/// Starts the updated program with the same options once the old one has released the
+/// port. It gets a console of its own; this one closes when the old program exits.
+fn restart(exe: &std::path::Path) -> Result<()> {
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(std::env::args().skip(1)).arg("--no-browser");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        cmd.creation_flags(CREATE_NEW_CONSOLE);
+    }
+    cmd.spawn()
+        .with_context(|| format!("starting the updated program {}", exe.display()))?;
+    tracing::info!("started the updated program");
     Ok(())
 }
 
@@ -296,7 +317,7 @@ async fn backup(cfg: Config, target: &str) -> Result<()> {
     Ok(())
 }
 
-async fn shutdown_signal() {
+async fn shutdown_signal(state: kramuri::state::AppState) {
     let ctrl_c = async {
         let _ = tokio::signal::ctrl_c().await;
     };
@@ -312,6 +333,7 @@ async fn shutdown_signal() {
     tokio::select! {
         _ = ctrl_c => {},
         _ = term => {},
+        _ = state.update.shutdown.notified() => {},
     }
     tracing::info!("shutting down");
 }

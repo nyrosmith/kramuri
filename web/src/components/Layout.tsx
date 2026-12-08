@@ -5,6 +5,7 @@ import s from './Layout.module.css';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Button } from './ui';
+import { UpdateNotice } from './UpdateDialog';
 import { useI18n } from '../i18n';
 import { useCatalog, useCollections, useIndexingSync, useInfo, useSession } from '../lib/hooks';
 import { api } from '../api/client';
@@ -88,6 +89,7 @@ export function Layout() {
           <NavItem to="/libraries" icon="folder" label={t('nav.libraries')} />
           <NavItem to="/settings" icon="settings" label={t('nav.settings')} />
         </nav>
+        <UpdateNotice />
         {session.data && !session.data.password_set && (
           <div className={s.warn}>{t('nav.noPassword')}</div>
         )}
