@@ -241,42 +241,53 @@ pub async fn merge(app: &App, ids: &[i64], target: i64) -> Result<Vec<i64>> {
 /// `each`). Moved files become manual assignments; tags are copied to the new designs.
 /// Returns the new design ids.
 pub async fn split(app: &App, design_id: i64, file_ids: &[i64], each: bool) -> Result<Vec<i64>> {
+    let groups: Vec<Vec<i64>> = if each {
+        file_ids.iter().map(|&f| vec![f]).collect()
+    } else {
+        vec![file_ids.to_vec()]
+    };
+    split_groups(app, design_id, &groups).await
+}
+
+/// Moves each group of files into a new design. When the groups cover all files of the
+/// design, the first group stays in it (keeps id and metadata). Moved files become manual
+/// assignments; tags are copied to the new designs. Returns the new design ids.
+pub async fn split_groups(app: &App, design_id: i64, groups: &[Vec<i64>]) -> Result<Vec<i64>> {
     let mut tx = app.db.begin().await?;
-    let mut files: Vec<(i64, String)> = Vec::new();
-    for &fid in file_ids {
-        let row: Option<(i64, String)> =
-            sqlx::query_as("SELECT id, rel_path FROM file WHERE id = ? AND design_id = ?")
-                .bind(fid)
-                .bind(design_id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        match row {
-            Some(r) => files.push(r),
-            None => bail!("file {fid} is not part of design {design_id}"),
+    let mut seen: HashSet<i64> = HashSet::new();
+    let mut resolved: Vec<Vec<(i64, String)>> = Vec::new();
+    for group in groups.iter().filter(|g| !g.is_empty()) {
+        let mut files = Vec::new();
+        for &fid in group {
+            if !seen.insert(fid) {
+                bail!("file {fid} is in more than one group");
+            }
+            let row: Option<(i64, String)> =
+                sqlx::query_as("SELECT id, rel_path FROM file WHERE id = ? AND design_id = ?")
+                    .bind(fid)
+                    .bind(design_id)
+                    .fetch_optional(&mut *tx)
+                    .await?;
+            match row {
+                Some(r) => files.push(r),
+                None => bail!("file {fid} is not part of design {design_id}"),
+            }
         }
+        resolved.push(files);
     }
     let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM file WHERE design_id = ?")
         .bind(design_id)
         .fetch_one(&mut *tx)
         .await?;
-    if files.is_empty() || (files.len() as i64 == total && !each) {
+    let all = seen.len() as i64 == total;
+    if resolved.is_empty() || (all && resolved.len() < 2) {
         bail!("select some, but not all, files of the design");
     }
-
-    let groups: Vec<Vec<(i64, String)>> = if each {
-        // Keep the first file in the original design.
-        let keep_first = files.len() as i64 == total;
-        files
-            .into_iter()
-            .skip(usize::from(keep_first))
-            .map(|f| vec![f])
-            .collect()
-    } else {
-        vec![files]
-    };
+    // Covering everything: the first group stays in the original design.
+    let moved = &resolved[usize::from(all)..];
 
     let mut created = Vec::new();
-    for group in groups {
+    for group in moved {
         let (_, file_name) = grouping::split_rel(&group[0].1);
         let new_id = create(&mut tx, grouping::stem(file_name)).await?;
         sqlx::query(
@@ -286,7 +297,7 @@ pub async fn split(app: &App, design_id: i64, file_ids: &[i64], each: bool) -> R
         .bind(design_id)
         .execute(&mut *tx)
         .await?;
-        for (fid, _) in &group {
+        for (fid, _) in group {
             sqlx::query("UPDATE file SET design_id = ?, assignment = 'manual' WHERE id = ?")
                 .bind(new_id)
                 .bind(fid)
@@ -303,6 +314,133 @@ pub async fn split(app: &App, design_id: i64, file_ids: &[i64], each: bool) -> R
     crate::folder_tags::sync(app, &affected).await?;
     app.search.index_designs(&affected).await?;
     Ok(created)
+}
+
+/// A suggested group of files when splitting a design.
+#[derive(Debug, serde::Serialize)]
+pub struct SplitGroup {
+    pub name: String,
+    pub file_ids: Vec<i64>,
+}
+
+/// Splitting suggestion "by file name": files whose names name the same item (format words,
+/// material thickness, case and separators ignored; FreeCAD exports with their document)
+/// form one group, regardless of their subfolder. Largest groups first.
+pub fn split_by_name(files: &[(i64, String)]) -> Vec<SplitGroup> {
+    let mut groups: Vec<(String, SplitGroup)> = Vec::new();
+    for (id, rel) in files {
+        let (_, file) = grouping::split_rel(rel);
+        let stem = grouping::stem(file);
+        let base = grouping::cad_export_base(stem).unwrap_or(stem);
+        let item = library::auto::item_name(base);
+        let key = if item.is_empty() {
+            grouping::normalize(base)
+        } else {
+            item
+        };
+        match groups.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, g)) => g.file_ids.push(*id),
+            None => groups.push((
+                key,
+                SplitGroup {
+                    name: base.to_string(),
+                    file_ids: vec![*id],
+                },
+            )),
+        }
+    }
+    let mut out: Vec<SplitGroup> = groups.into_iter().map(|(_, g)| g).collect();
+    out.sort_by(|a, b| {
+        b.file_ids
+            .len()
+            .cmp(&a.file_ids.len())
+            .then_with(|| natural_cmp(&a.name, &b.name))
+    });
+    out
+}
+
+/// Hands files back to automatic grouping: they lose their manual assignment and are
+/// regrouped with their library's strategy. Returns the affected design ids.
+pub async fn unpin(app: &App, design_id: i64, file_ids: &[i64]) -> Result<Vec<i64>> {
+    let mut libs: Vec<i64> = Vec::new();
+    for &fid in file_ids {
+        let lib: Option<i64> = sqlx::query_scalar(
+            "SELECT f.library_id FROM file f JOIN library l ON l.id = f.library_id
+             WHERE f.id = ? AND f.design_id = ? AND l.kind = 'external'",
+        )
+        .bind(fid)
+        .bind(design_id)
+        .fetch_optional(&app.db)
+        .await?;
+        match lib {
+            Some(l) if !libs.contains(&l) => libs.push(l),
+            Some(_) => {}
+            None => bail!("file {fid} is not an external file of design {design_id}"),
+        }
+    }
+    for &fid in file_ids {
+        sqlx::query("UPDATE file SET assignment = 'auto' WHERE id = ?")
+            .bind(fid)
+            .execute(&app.db)
+            .await?;
+    }
+    let mut touched = vec![design_id];
+    for id in libs {
+        let lib = library::get(&app.db, id).await?;
+        touched.extend(regroup_library(app, &lib).await?);
+    }
+    Ok(touched)
+}
+
+/// Deepest folder containing all given paths ("" = library root).
+pub fn common_dir<'a>(paths: impl IntoIterator<Item = &'a str>) -> String {
+    let mut common: Option<Vec<&str>> = None;
+    for p in paths {
+        let dir: Vec<&str> = grouping::split_rel(p)
+            .0
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect();
+        common = Some(match common {
+            None => dir,
+            Some(c) => c
+                .iter()
+                .zip(&dir)
+                .take_while(|(a, b)| a == b)
+                .map(|(a, _)| *a)
+                .collect(),
+        });
+    }
+    common.unwrap_or_default().join("/")
+}
+
+/// Where a design's folder lies seen from another design's folder, within one folder of
+/// distance (siblings included: project folders often lie next to their photo folder).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Relation {
+    Same,
+    Child,
+    Parent,
+    Sibling,
+}
+
+pub fn relation(base: &str, other: &str) -> Option<Relation> {
+    if other == base {
+        return Some(Relation::Same);
+    }
+    let parent = |d: &str| (!d.is_empty()).then(|| grouping::parent(d).to_string());
+    if parent(other).as_deref() == Some(base) {
+        return Some(Relation::Child);
+    }
+    let base_parent = parent(base)?;
+    if other == base_parent {
+        Some(Relation::Parent)
+    } else if parent(other) == Some(base_parent) {
+        Some(Relation::Sibling)
+    } else {
+        None
+    }
 }
 
 /// Tree grouping depends on which folders contain files, so adding, moving or expiring a
@@ -486,6 +624,25 @@ pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 #[cfg(test)]
 mod order_tests {
     use super::*;
+
+    #[test]
+    fn neighbour_relations() {
+        assert_eq!(common_dir(["a/b/x.svg", "a/b/c/y.jpg"]), "a/b");
+        assert_eq!(common_dir(["x.svg", "a/y.jpg"]), "");
+        let r = |o| relation("Tiere/Fuchs", o);
+        assert_eq!(r("Tiere/Fuchs"), Some(Relation::Same));
+        assert_eq!(r("Tiere/Fuchs/Fotos"), Some(Relation::Child));
+        assert_eq!(r("Tiere"), Some(Relation::Parent));
+        assert_eq!(r("Tiere/Hase"), Some(Relation::Sibling));
+        assert_eq!(r("Tiere/Fuchs/Fotos/alt"), None);
+        assert_eq!(r("Tiere/Hase/Fotos"), None);
+        assert_eq!(r(""), None);
+        // At the library root there is no parent and no sibling.
+        assert_eq!(relation("", "Fuchs"), Some(Relation::Child));
+        assert_eq!(relation("", "Fuchs/Fotos"), None);
+        assert_eq!(relation("Fuchs", ""), Some(Relation::Parent));
+        assert_eq!(relation("Fuchs", "Hase"), Some(Relation::Sibling));
+    }
 
     #[test]
     fn natural_order() {

@@ -9,6 +9,12 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - Windows: "Update now" backs up the database, downloads the new package, verifies its checksum, replaces `kramuri.exe` and restarts. In Docker the notice explains how to rebuild the image.
 - Linux packages for Debian 12+, Ubuntu 22.04+, Linux Mint 21+ and Raspberry Pi OS (64 bit): `kramuri_<version>_amd64.deb` and `_arm64.deb` in the releases. On the desktop Kramuri runs as your own user and starts with every login (application menu entry "Kramuri"); on servers and the Raspberry Pi `sudo systemctl enable --now kramuri` runs it as a system service. The update notice shows the matching package and the install command.
 
+### Changed
+- Fixing the grouping of a design starts from the problem: "Fix grouping" asks what is wrong – files are missing (merge one or several designs, suggesting designs up to one folder away, similar names first), too much in here (split by file name, each file on its own, or picked files), or the whole folder is wrong (folder rule). The folder rule shows the designs of the folder now and afterwards instead of only counts.
+- The design page explains why its files form a design (for example "Project folder “Fox”, Automatic, library default"), so it is clear whether a single fix or a folder rule is the right correction.
+- The grouping options in the library settings show what each one does to an example folder and when it fits.
+- Files assigned by hand can be handed back to automatic grouping ("Back to automatic").
+
 ## [1.0.0] – 2026-12-08
 
 ### Added

@@ -247,19 +247,35 @@ pub async fn create(db: &Db, new: NewLibrary) -> Result<Library> {
 }
 
 pub async fn folder_strategies(db: &Db, lib: &Library) -> Result<FolderStrategies, sqlx::Error> {
+    with_files(db, lib, folder_overrides(db, lib).await?, false).await
+}
+
+/// Library default and folder overrides only, without any files (enough to tell which
+/// strategy applies where, not to compute group keys).
+pub async fn folder_overrides(db: &Db, lib: &Library) -> Result<FolderStrategies, sqlx::Error> {
     let rows: Vec<(String, String, i64)> = sqlx::query_as(
         "SELECT folder, grouping, subfolders FROM library_folder_grouping WHERE library_id = ?",
     )
     .bind(lib.id)
     .fetch_all(db)
     .await?;
-    let mut out = FolderStrategies::new(lib.strategy()).with_overrides(
+    Ok(FolderStrategies::new(lib.strategy()).with_overrides(
         rows.into_iter()
             .filter_map(|(f, g, sub)| Strategy::from_db(&g, sub).map(|s| (f, s)))
             .collect(),
-    );
+    ))
+}
+
+/// Notes the library's files: all of them with `all` or when tree/auto is in use,
+/// otherwise only FreeCAD documents.
+pub async fn with_files(
+    db: &Db,
+    lib: &Library,
+    mut out: FolderStrategies,
+    all: bool,
+) -> Result<FolderStrategies, sqlx::Error> {
     // Tree and auto need every file, otherwise FreeCAD documents suffice.
-    let sql = if out.uses_tree() {
+    let sql = if all || out.uses_tree() {
         "SELECT rel_path FROM file WHERE library_id = ?"
     } else {
         "SELECT rel_path FROM file WHERE library_id = ? AND file_type = 'fcstd'"

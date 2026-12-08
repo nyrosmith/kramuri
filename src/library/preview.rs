@@ -1,7 +1,7 @@
 //! Grouping preview: how the files of a folder would form designs under each strategy,
 //! before a library is added or a strategy is changed. Nothing is written.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use serde::Serialize;
@@ -220,6 +220,140 @@ pub fn analyse(
     }
 }
 
+/// Groups shown per side of a folder diff; the rest is only counted.
+pub const DIFF_GROUPS: usize = 40;
+
+/// A file of the folder whose grouping is about to change.
+pub struct DiffFile {
+    pub id: i64,
+    pub rel_path: String,
+    pub design_id: i64,
+    pub manual: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DiffGroup {
+    pub name: String,
+    /// Existing design (after: the one that will most likely keep these files).
+    pub design_id: Option<i64>,
+    pub files: usize,
+    /// A few paths relative to the folder.
+    pub sample: Vec<String>,
+    /// Composition differs between before and after.
+    pub changed: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FolderDiff {
+    pub before: Vec<DiffGroup>,
+    pub after: Vec<DiffGroup>,
+    pub before_total: usize,
+    pub after_total: usize,
+    pub changed_files: usize,
+    /// Manually assigned files: they stay where they are.
+    pub manual_files: usize,
+}
+
+/// Designs of a folder now and under `strategies` (with the new setting applied). Only
+/// automatically assigned files take part; `names` are the current design names.
+pub fn folder_diff(
+    files: &[DiffFile],
+    strategies: &FolderStrategies,
+    folder: &str,
+    library_name: &str,
+    names: &HashMap<i64, String>,
+) -> FolderDiff {
+    let auto: Vec<&DiffFile> = files.iter().filter(|f| !f.manual).collect();
+    let mut before: BTreeMap<i64, BTreeSet<i64>> = BTreeMap::new();
+    let mut after: BTreeMap<String, (String, BTreeSet<i64>)> = BTreeMap::new();
+    for f in &auto {
+        before.entry(f.design_id).or_default().insert(f.id);
+        let gk = group_key(strategies, &f.rel_path, library_name);
+        after
+            .entry(gk.key)
+            .or_insert_with(|| (gk.name, BTreeSet::new()))
+            .1
+            .insert(f.id);
+    }
+    let by_id: HashMap<i64, &DiffFile> = auto.iter().map(|f| (f.id, *f)).collect();
+    let sample = |ids: &BTreeSet<i64>| -> Vec<String> {
+        let mut paths: Vec<&str> = ids
+            .iter()
+            .map(|id| {
+                let p = by_id[id].rel_path.as_str();
+                p.strip_prefix(folder)
+                    .map(|r| r.trim_start_matches('/'))
+                    .filter(|_| !folder.is_empty())
+                    .unwrap_or(p)
+            })
+            .collect();
+        paths.sort_by(|a, b| crate::design::natural_cmp(a, b));
+        paths.into_iter().take(4).map(String::from).collect()
+    };
+    let after_sets: BTreeSet<&BTreeSet<i64>> = after.values().map(|(_, s)| s).collect();
+
+    let mut changed_files = 0;
+    let mut before_groups: Vec<DiffGroup> = before
+        .iter()
+        .map(|(did, ids)| {
+            let changed = !after_sets.contains(ids);
+            DiffGroup {
+                name: names.get(did).cloned().unwrap_or_default(),
+                design_id: Some(*did),
+                files: ids.len(),
+                sample: sample(ids),
+                changed,
+            }
+        })
+        .collect();
+    let mut after_groups: Vec<DiffGroup> = after
+        .values()
+        .map(|(name, ids)| {
+            let mut counts: HashMap<i64, usize> = HashMap::new();
+            for id in ids {
+                *counts.entry(by_id[id].design_id).or_default() += 1;
+            }
+            let design_id = counts
+                .into_iter()
+                .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)))
+                .map(|(d, _)| d);
+            let changed = design_id.and_then(|d| before.get(&d)) != Some(ids);
+            if changed {
+                changed_files += ids
+                    .iter()
+                    .filter(|id| Some(by_id[*id].design_id) != design_id)
+                    .count();
+            }
+            DiffGroup {
+                name: name.clone(),
+                design_id,
+                files: ids.len(),
+                sample: sample(ids),
+                changed,
+            }
+        })
+        .collect();
+    let order = |a: &DiffGroup, b: &DiffGroup| {
+        b.changed
+            .cmp(&a.changed)
+            .then(b.files.cmp(&a.files))
+            .then_with(|| crate::design::natural_cmp(&a.name, &b.name))
+    };
+    before_groups.sort_by(order);
+    after_groups.sort_by(order);
+    let (before_total, after_total) = (before_groups.len(), after_groups.len());
+    before_groups.truncate(DIFF_GROUPS);
+    after_groups.truncate(DIFF_GROUPS);
+    FolderDiff {
+        before: before_groups,
+        after: after_groups,
+        before_total,
+        after_total,
+        changed_files,
+        manual_files: files.len() - auto.len(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -334,5 +468,43 @@ mod tests {
                 .iter()
                 .any(|w| matches!(w, Warning::Collection { .. }))
         );
+    }
+
+    #[test]
+    fn folder_diff_marks_changed_designs() {
+        let f = |id, rel: &str, design_id, manual| DiffFile {
+            id,
+            rel_path: rel.to_string(),
+            design_id,
+            manual,
+        };
+        // Now: one design per file name; the photo folder is a design of its own.
+        let files = vec![
+            f(1, "Fuchs/fuchs.svg", 10, false),
+            f(2, "Fuchs/fuchs.lbrn2", 10, false),
+            f(3, "Fuchs/Fotos/1.jpg", 11, false),
+            f(4, "Fuchs/Fotos/2.jpg", 12, false),
+            f(5, "Fuchs/extra.svg", 13, true),
+        ];
+        let names: HashMap<i64, String> = [(10, "fuchs"), (11, "1"), (12, "2"), (13, "extra")]
+            .map(|(i, n)| (i, n.to_string()))
+            .into();
+        let mut s = FolderStrategies::new(Strategy::Stem);
+        s.overrides.insert("Fuchs".into(), Strategy::Whole);
+        files.iter().for_each(|x| s.note_file(&x.rel_path));
+        let d = folder_diff(&files, &s, "Fuchs", "lib", &names);
+        assert_eq!((d.before_total, d.after_total), (3, 1));
+        assert_eq!(d.manual_files, 1);
+        assert!(d.before.iter().all(|g| g.changed));
+        let a = &d.after[0];
+        assert_eq!((a.files, a.design_id, a.changed), (4, Some(10), true));
+        assert_eq!(a.sample[0], "Fotos/1.jpg");
+        assert_eq!(d.changed_files, 2);
+
+        // Same setting as now: nothing changes.
+        let s = FolderStrategies::new(Strategy::Stem);
+        let d = folder_diff(&files[..2], &s, "Fuchs", "lib", &names);
+        assert!(!d.after[0].changed && !d.before[0].changed);
+        assert_eq!(d.changed_files, 0);
     }
 }

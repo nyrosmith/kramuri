@@ -430,6 +430,86 @@ pub async fn set_folder_grouping(
     ))
 }
 
+#[derive(Deserialize)]
+pub struct FolderGroupingDiffReq {
+    pub folder: String,
+    /// `None` = back to the setting of the parent folder.
+    pub grouping: Option<Strategy>,
+}
+
+/// Designs of a folder now and with another grouping setting (nothing is written).
+pub async fn folder_grouping_diff(
+    State(app): State<AppState>,
+    UrlPath(id): UrlPath<i64>,
+    Json(req): Json<FolderGroupingDiffReq>,
+) -> ApiResult<Json<library::preview::FolderDiff>> {
+    let lib = library::get(&app.db, id).await?;
+    if lib.is_managed() {
+        return Err(ApiError::bad_request(
+            "grouping of the managed library is fixed",
+        ));
+    }
+    let folder = req.folder.trim_matches('/').to_string();
+    let mut strategies = library::with_files(
+        &app.db,
+        &lib,
+        library::folder_overrides(&app.db, &lib).await?,
+        true,
+    )
+    .await?;
+    match req.grouping {
+        Some(g) if folder.is_empty() => strategies.default = g,
+        Some(g) => {
+            strategies.overrides.insert(folder.clone(), g);
+        }
+        None => {
+            strategies.overrides.remove(&folder);
+        }
+    }
+    let rows: Vec<(i64, String, i64, String, String)> = sqlx::query_as(
+        "SELECT f.id, f.rel_path, f.design_id, f.assignment, d.name
+         FROM file f JOIN design d ON d.id = f.design_id
+         WHERE f.library_id = ? AND (?2 = '' OR f.rel_path LIKE ?2 || '/%' ESCAPE '\\')",
+    )
+    .bind(id)
+    .bind(like_escape(&folder))
+    .fetch_all(&app.db)
+    .await?;
+    let mut names = std::collections::HashMap::new();
+    let files: Vec<library::preview::DiffFile> = rows
+        .into_iter()
+        // LIKE is case-insensitive for ASCII; the folder is matched exactly here.
+        .filter(|(_, rel, ..)| {
+            folder.is_empty()
+                || rel
+                    .strip_prefix(folder.as_str())
+                    .is_some_and(|r| r.starts_with('/'))
+        })
+        .map(|(fid, rel, did, assignment, name)| {
+            names.insert(did, name);
+            library::preview::DiffFile {
+                id: fid,
+                rel_path: rel,
+                design_id: did,
+                manual: assignment == "manual",
+            }
+        })
+        .collect();
+    let name = lib.name.clone();
+    let diff = tokio::task::spawn_blocking(move || {
+        library::preview::folder_diff(&files, &strategies, &folder, &name, &names)
+    })
+    .await
+    .map_err(anyhow::Error::from)?;
+    Ok(Json(diff))
+}
+
+fn like_escape(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
 pub async fn scan(
     State(app): State<AppState>,
     UrlPath(id): UrlPath<i64>,

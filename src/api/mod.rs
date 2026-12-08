@@ -77,6 +77,10 @@ pub fn router(state: AppState) -> Router {
             "/libraries/{id}/folder-grouping",
             put(libraries::set_folder_grouping),
         )
+        .route(
+            "/libraries/{id}/folder-grouping/diff",
+            post(libraries::folder_grouping_diff),
+        )
         .route("/libraries/{id}/scan", post(libraries::scan))
         .route(
             "/libraries/{id}/folder-grouping/move",
@@ -135,6 +139,9 @@ pub fn router(state: AppState) -> Router {
                 .delete(transfer::delete_design),
         )
         .route("/designs/{id}/split", post(designs::split))
+        .route("/designs/{id}/split-preview", get(designs::split_preview))
+        .route("/designs/{id}/unpin", post(designs::unpin))
+        .route("/designs/{id}/neighbours", get(designs::neighbours))
         .route(
             "/designs/{id}/favorite",
             put(designs::set_favorite).delete(designs::unset_favorite),

@@ -10,8 +10,7 @@ import { UploadDialog } from '../components/UploadDialog';
 import { AddToCollectionDialog } from '../components/AddToCollectionDialog';
 import { RelinkDialog } from '../components/RelinkDialog';
 import { Lightbox } from '../components/Lightbox';
-import { RegroupDialog, canRegroup } from '../components/RegroupDialog';
-import { MergeDialog } from '../components/MergeDialog';
+import { FixGroupingDialog, OriginLine } from '../components/FixGroupingDialog';
 const Viewer = lazy(() => import('../three/Viewer').then((m) => ({ default: m.Viewer })));
 import { requestThumbnail } from '../three/thumbnail';
 import { useI18n } from '../i18n';
@@ -464,7 +463,11 @@ function FileRow({
           {!f.library_online && (
             <span className={`${s.chip} ${s.warnChip}`}>{t('detail.offline')}</span>
           )}
-          {f.assignment === 'manual' && <span className={s.chip}>{t('detail.manual')}</span>}
+          {f.assignment === 'manual' && (
+            <span className={s.chip} title={t('detail.pinnedHint')}>
+              {t('detail.pinned')}
+            </span>
+          )}
           <span>{fmtBytes(f.size)}</span>
           <span>{f.library_kind === 'managed' ? t('lib.managedShort') : f.library_name}</span>
         </div>
@@ -567,9 +570,7 @@ export function DetailPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const [checked, setChecked] = useState<number[]>([]);
   const [editing, setEditing] = useState(false);
-  const [dialog, setDialog] = useState<
-    'upload' | 'collection' | 'delete' | 'regroup' | 'merge' | null
-  >(null);
+  const [dialog, setDialog] = useState<'upload' | 'collection' | 'delete' | 'fix' | null>(null);
   const [deleteFile, setDeleteFile] = useState<FileInfo | null>(null);
   const [relinkFile, setRelinkFile] = useState<FileInfo | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -647,6 +648,18 @@ export function DetailPage() {
       await api.post(`/designs/${d.id}/split`, { file_ids: checked, each });
       setChecked([]);
     });
+  const checkedPinned = d.files.filter(
+    (f) => checked.includes(f.id) && f.assignment === 'manual' && f.library_kind === 'external',
+  );
+  const unpin = () =>
+    act(async () => {
+      const r = await api.post<{ design_id: number | null }>(`/designs/${d.id}/unpin`, {
+        file_ids: checkedPinned.map((f) => f.id),
+      });
+      setChecked([]);
+      if (r.design_id && r.design_id !== d.id)
+        navigate(`/designs/${r.design_id}`, { replace: true });
+    });
 
   return (
     <div className={s.page}>
@@ -661,6 +674,7 @@ export function DetailPage() {
         </Button>
         <div className={s.title}>
           <h1 className={s.name}>{d.name}</h1>
+          <OriginLine d={d} onFix={() => setDialog('fix')} />
           {openProblems.length > 0 && (
             <a className={s.problemChip} href={`#file-${openProblems[0].id}`}>
               <Icon name="warn" size="0.9em" />
@@ -853,16 +867,16 @@ export function DetailPage() {
               {t('detail.splitEach')}
             </Button>
           )}
+          {checkedPinned.length > 0 && (
+            <Button icon="refresh" onClick={unpin}>
+              {t('detail.unpin', { count: checkedPinned.length })}
+            </Button>
+          )}
           <Button icon="upload" onClick={() => setDialog('upload')}>
             {t('detail.addFiles')}
           </Button>
-          {canRegroup(d) && (
-            <Button variant="ghost" icon="folder" onClick={() => setDialog('regroup')}>
-              {t('regroup.button')}
-            </Button>
-          )}
-          <Button variant="ghost" icon="merge" onClick={() => setDialog('merge')}>
-            {t('merge.button')}
+          <Button variant="ghost" icon="folder" onClick={() => setDialog('fix')}>
+            {t('fix.button')}
           </Button>
           {allMissing ||
           d.files.every((f) => f.library_kind === 'managed' || f.status === 'missing') ? (
@@ -897,8 +911,7 @@ export function DetailPage() {
         />
       )}
       {dialog === 'upload' && <UploadDialog designId={d.id} onClose={() => setDialog(null)} />}
-      {dialog === 'regroup' && <RegroupDialog d={d} onClose={() => setDialog(null)} />}
-      {dialog === 'merge' && <MergeDialog d={d} onClose={() => setDialog(null)} />}
+      {dialog === 'fix' && <FixGroupingDialog d={d} onClose={() => setDialog(null)} />}
       {dialog === 'collection' && (
         <AddToCollectionDialog designIds={[d.id]} onClose={() => setDialog(null)} />
       )}
