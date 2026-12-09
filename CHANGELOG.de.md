@@ -2,7 +2,7 @@
 
 Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutschen Release Notes, die Kramuri im Update-Hinweis anzeigt. Ab Version 1.1.0 gepflegt.
 
-## [Unreleased]
+## [1.1.0] – 2026-12-09
 
 ### Neu
 - Update-Hinweis: Kramuri fragt einmal am Tag bei GitHub nach neuen Versionen (Einstellungen → Updates, dort oder mit `KRAMURI_UPDATE_CHECK=false` abschaltbar; es werden keine Daten über die Installation übertragen). Eine neue Version erscheint in der Seitenleiste, mit Release Notes in der Sprache der Oberfläche.

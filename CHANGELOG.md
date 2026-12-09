@@ -2,7 +2,7 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.1.0] – 2026-12-09
 
 ### Added
 - Update notice: Kramuri checks GitHub once a day for new releases (Settings → Updates, can be switched off there or with `KRAMURI_UPDATE_CHECK=false`; no data about the installation is sent). A new version appears in the sidebar with its release notes in the UI language.
