@@ -122,7 +122,11 @@ function RemoveDialog({ design, onClose }: { design: DuplicateDesign; onClose: (
   const count = design.shared_file_ids.length;
   return (
     <Confirm
-      title={t('dupes.removeTitle', { name: design.name })}
+      title={
+        design.full_copy
+          ? t('dupes.removeDesignTitle', { name: design.name })
+          : t('dupes.removeTitle', { name: design.name })
+      }
       text={
         <>
           <p>
@@ -134,7 +138,7 @@ function RemoveDialog({ design, onClose }: { design: DuplicateDesign; onClose: (
           <ErrorBox error={error} />
         </>
       }
-      confirmLabel={t('dupes.remove')}
+      confirmLabel={design.full_copy ? t('dupes.removeDesignAction') : t('dupes.remove')}
       danger={design.managed || design.full_copy}
       busy={busy}
       onClose={onClose}
@@ -155,16 +159,18 @@ function RemoveDialog({ design, onClose }: { design: DuplicateDesign; onClose: (
 
 function DesignTile({
   d,
+  primary,
   canRemove,
   onRemove,
 }: {
   d: DuplicateDesign;
+  primary: boolean;
   canRemove: boolean;
   onRemove: () => void;
 }) {
   const { t } = useI18n();
   return (
-    <li className={s.tile}>
+    <li className={`${s.tile} ${primary ? s.tilePrimary : ''}`}>
       <Link to={`/designs/${d.id}`} className={s.tileLink}>
         <Preview fileId={d.cover_file_id} category={d.icon_category} className={s.thumb} />
         <span className={s.tileMain}>
@@ -181,7 +187,7 @@ function DesignTile({
       </Link>
       {canRemove && (
         <Button small variant="ghost" icon="trash" className={s.tileAction} onClick={onRemove}>
-          {t('dupes.remove')}
+          {d.full_copy ? t('dupes.removeDesignAction') : t('dupes.remove')}
         </Button>
       )}
     </li>
@@ -190,11 +196,14 @@ function DesignTile({
 
 function EntryCard({
   entry,
+  copy,
   ignored,
   onMerge,
   onRemove,
 }: {
   entry: DuplicateEntry;
+  /** A complete copy: the first design is the copy, the others hold its content. */
+  copy: boolean;
   ignored: boolean;
   onMerge: () => void;
   onRemove: (d: DuplicateDesign) => void;
@@ -219,7 +228,9 @@ function EntryCard({
       <div className={s.head}>
         <div className={s.summary}>
           <span className={s.headline}>
-            {plural(t)('dupes.sameFiles', entry.files.length)}
+            {copy
+              ? t('dupes.copyHeadline', { name: entry.designs[0].name })
+              : plural(t)('dupes.sameFiles', entry.files.length)}
             {entry.wasted > 0 && (
               <span className={s.meta}>
                 {' '}
@@ -245,8 +256,15 @@ function EntryCard({
         </div>
       </div>
       <ul className={s.tiles}>
-        {entry.designs.map((d) => (
-          <DesignTile key={d.id} d={d} canRemove={!ignored} onRemove={() => onRemove(d)} />
+        {entry.designs.map((d, i) => (
+          <DesignTile
+            key={d.id}
+            d={d}
+            primary={copy && i === 0}
+            // In a copy entry only complete copies go; the others keep files of their own.
+            canRemove={!ignored && (!copy || d.full_copy)}
+            onRemove={() => onRemove(d)}
+          />
         ))}
       </ul>
     </li>
@@ -317,22 +335,60 @@ export function DuplicatesPage() {
         </div>
       )}
       <ErrorBox error={overview.error} />
-      {data?.entries.length === 0 && (
+      {data?.total === 0 && (
         <p className={ui.muted}>{ignored ? t('dupes.emptyIgnored') : t('dupes.empty')}</p>
       )}
-      <ul className={s.cards}>
-        {data?.entries.map((e) => (
-          <EntryCard
-            key={e.key}
-            entry={e}
-            ignored={ignored}
-            onMerge={() => setMerge(e)}
-            onRemove={setRemove}
-          />
-        ))}
-      </ul>
-      {data && data.total > data.entries.length && (
-        <p className={ui.muted}>{t('dupes.more', { count: data.total - data.entries.length })}</p>
+      {data && data.copies.length > 0 && (
+        <section className={s.section}>
+          <h2 className={s.sectionTitle}>
+            {t('dupes.copiesTitle')}
+            <span className={s.count}>{data.copies_total}</span>
+          </h2>
+          <p className={ui.hint}>{t('dupes.copiesHint')}</p>
+          <ul className={s.cards}>
+            {data.copies.map((e) => (
+              <EntryCard
+                key={e.key}
+                entry={e}
+                copy
+                ignored={ignored}
+                onMerge={() => setMerge(e)}
+                onRemove={setRemove}
+              />
+            ))}
+          </ul>
+          {data.copies_total > data.copies.length && (
+            <p className={ui.muted}>
+              {t('dupes.moreCopies', { count: data.copies_total - data.copies.length })}
+            </p>
+          )}
+        </section>
+      )}
+      {data && data.entries.length > 0 && (
+        <section className={s.section}>
+          <h2 className={s.sectionTitle}>
+            {t('dupes.sharedTitle')}
+            <span className={s.count}>{data.entries_total}</span>
+          </h2>
+          <p className={ui.hint}>{t('dupes.sharedHint')}</p>
+          <ul className={s.cards}>
+            {data.entries.map((e) => (
+              <EntryCard
+                key={e.key}
+                entry={e}
+                copy={false}
+                ignored={ignored}
+                onMerge={() => setMerge(e)}
+                onRemove={setRemove}
+              />
+            ))}
+          </ul>
+          {data.entries_total > data.entries.length && (
+            <p className={ui.muted}>
+              {t('dupes.more', { count: data.entries_total - data.entries.length })}
+            </p>
+          )}
+        </section>
       )}
       {merge && <MergeDialog entry={merge} onClose={() => setMerge(null)} />}
       {remove && <RemoveDialog design={remove} onClose={() => setRemove(null)} />}

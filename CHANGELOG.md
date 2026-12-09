@@ -2,6 +2,11 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- The duplicates page has two sections: "Fully duplicated designs" (every file also exists elsewhere, so the whole design can go without losing content; "Remove design") and "Identical files in different designs" (designs that share some files but also have their own). A file now appears in only one of them.
+
 ## [1.1.0] – 2026-12-09
 
 ### Added

@@ -69,6 +69,25 @@
   cursor: pointer;
 }
 
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-lg);
+}
+
+.sectionTitle .count {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-normal);
+}
+
 .cards {
   display: flex;
   flex-direction: column;
@@ -140,6 +159,10 @@
   border: var(--size-border) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
+}
+
+.tilePrimary {
+  border-color: var(--color-accent);
 }
 
 .tileLink {

@@ -24,9 +24,14 @@ async fn post(app: &TestApp, uri: &str, body: Value) -> (StatusCode, Value) {
     (status, body)
 }
 
-/// Sorted design-id sets of the entries in a view.
-fn entry_designs(o: &Value) -> Vec<Vec<i64>> {
-    let mut v: Vec<Vec<i64>> = o["entries"]
+fn sorted<T: Ord>(mut v: Vec<T>) -> Vec<T> {
+    v.sort();
+    v
+}
+
+/// Sorted design-id sets of the entries in a section of a view.
+fn section_designs(o: &Value, section: &str) -> Vec<Vec<i64>> {
+    let mut v: Vec<Vec<i64>> = o[section]
         .as_array()
         .unwrap()
         .iter()
@@ -36,7 +41,11 @@ fn entry_designs(o: &Value) -> Vec<Vec<i64>> {
                 .unwrap()
                 .iter()
                 .map(|d| d["id"].as_i64().unwrap())
-                .collect()
+                .collect::<Vec<_>>()
+        })
+        .map(|mut d| {
+            d.sort();
+            d
         })
         .collect();
     v.sort();
@@ -64,25 +73,23 @@ async fn duplicates_overview_ignore_and_remove_copy() {
     let mut abc = vec![a, b, c];
     abc.sort();
 
-    // One entry per set of designs sharing content.
+    // Every design is a complete copy: a and b hold the same, c a part of it. One entry,
+    // led by the lower id of the identical pair, no shared-files entries.
     let o = app.get_json("/api/duplicates").await;
-    assert_eq!(entry_designs(&o), {
-        let mut v = vec![ab.clone(), abc.clone()];
-        v.sort();
-        v
-    });
+    assert_eq!(o["entries"], json!([]));
+    assert_eq!(section_designs(&o, "copies"), vec![abc.clone()]);
+    assert_eq!(o["copies"][0]["designs"][0]["id"], json!(ab[0]));
     assert_eq!(
         app.get_json("/api/catalog").await["duplicate_groups"],
-        json!(2)
+        json!(1)
     );
-    let copy = o["entries"]
+    let copy = o["copies"][0]["designs"]
         .as_array()
         .unwrap()
         .iter()
-        .flat_map(|e| e["designs"].as_array().unwrap())
         .find(|d| d["id"] == json!(b))
         .unwrap();
-    assert_eq!(copy["full_copy"], json!(false)); // shares one file per entry
+    assert_eq!(copy["full_copy"], json!(true));
 
     // The card counts the design's duplicated files.
     let found = app.get_json("/api/designs?q=status:duplikat").await;
@@ -95,26 +102,25 @@ async fn duplicates_overview_ignore_and_remove_copy() {
     assert_eq!(card["duplicate_files"], json!(2));
     assert_eq!(copy["folder"], json!("Downloads"));
 
-    // Ignoring the laser file: gone from the open view and from the search filter.
-    let lbrn = o["entries"]
+    // Ignoring the laser file: a and b are no complete copies in the open view any more,
+    // they share the svg (c stays a complete copy); the laser file is ignored.
+    let entry = &o["copies"][0];
+    let at = entry["files"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|e| e["files"][0]["name"] == json!("fuchs.lbrn2"))
-        .unwrap()
-        .clone();
-    let (s, _) = post(
-        &app,
-        "/api/duplicates/ignore",
-        json!({ "hashes": lbrn["hashes"] }),
-    )
-    .await;
+        .position(|f| f["name"] == json!("fuchs.lbrn2"))
+        .unwrap();
+    let lbrn = json!({ "hashes": [entry["hashes"][at]] });
+    let (s, _) = post(&app, "/api/duplicates/ignore", lbrn).await;
     assert_eq!(s, StatusCode::NO_CONTENT);
     let o = app.get_json("/api/duplicates").await;
-    assert_eq!(o["open_total"], json!(1));
+    assert_eq!(o["open_total"], json!(2));
+    assert_eq!(section_designs(&o, "entries"), vec![ab.clone()]);
+    assert_eq!(o["copies"][0]["designs"][0]["id"], json!(c));
     assert_eq!(o["ignored_total"], json!(1));
     let ignored = app.get_json("/api/duplicates?ignored=true").await;
-    assert_eq!(entry_designs(&ignored), vec![ab.clone()]);
+    assert_eq!(section_designs(&ignored, "entries"), vec![ab.clone()]);
 
     // Removing every copy of a content is refused.
     let svg_a = app.file_id("Tiere/fuchs.svg").await;
@@ -196,6 +202,70 @@ async fn duplicates_overview_ignore_and_remove_copy() {
 }
 
 #[tokio::test]
+async fn complete_copies_and_shared_files_are_separate() {
+    let app = TestApp::new().await;
+    let root = app.lib_dir("lib");
+    write(&root.join("A/x.svg"), b"X");
+    write(&root.join("A/own.svg"), b"only A");
+    write(&root.join("B/x.svg"), b"X");
+    write(&root.join("B/own.svg"), b"only B");
+    write(&root.join("C/x.svg"), b"X");
+    write(&root.join("D/y.svg"), b"Y");
+    write(&root.join("E/y.svg"), b"Y");
+    let lib = app.add_library("lib", &root, Strategy::Folder).await;
+    app.scan(lib).await;
+    app.hash_all().await;
+    let [a, b, c, d, e] = [
+        app.design_of("A/x.svg").await,
+        app.design_of("B/x.svg").await,
+        app.design_of("C/x.svg").await,
+        app.design_of("D/y.svg").await,
+        app.design_of("E/y.svg").await,
+    ];
+
+    // C is a complete copy of content in A and B; D and E are identical (one entry). A and
+    // B have files of their own: they share x.svg, without C.
+    let o = app.get_json("/api/duplicates").await;
+    assert_eq!(o["copies_total"], json!(2));
+    assert_eq!(o["entries_total"], json!(1));
+    assert_eq!(o["open_total"], json!(3));
+    assert_eq!(
+        section_designs(&o, "copies"),
+        sorted(vec![sorted(vec![a, b, c]), sorted(vec![d, e])])
+    );
+    assert_eq!(section_designs(&o, "entries"), vec![sorted(vec![a, b])]);
+    let copy_c = o["copies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["designs"][0]["id"] == json!(c))
+        .unwrap();
+    assert_eq!(copy_c["designs"][0]["full_copy"], json!(true));
+    assert_eq!(copy_c["designs"][1]["full_copy"], json!(false));
+    assert_eq!(copy_c["wasted"], json!(1));
+    assert_eq!(o["entries"][0]["wasted"], json!(1));
+    assert_eq!(
+        app.get_json("/api/catalog").await["duplicate_groups"],
+        json!(3)
+    );
+    let only_a = app.get_json(&format!("/api/duplicates?design={a}")).await;
+    assert_eq!(only_a["open_total"], json!(2));
+
+    // Removing the complete copy removes the design; A and B still share x.svg.
+    let (s, r) = post(
+        &app,
+        "/api/duplicates/remove",
+        json!({ "file_ids": copy_c["designs"][0]["shared_file_ids"] }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(r["designs_deleted"], json!(1));
+    let o = app.get_json("/api/duplicates").await;
+    assert_eq!(section_designs(&o, "copies"), vec![sorted(vec![d, e])]);
+    assert_eq!(section_designs(&o, "entries"), vec![sorted(vec![a, b])]);
+}
+
+#[tokio::test]
 async fn ignores_of_vanished_content_are_dropped() {
     let app = TestApp::new().await;
     let root = app.lib_dir("lib");
@@ -205,7 +275,7 @@ async fn ignores_of_vanished_content_are_dropped() {
     app.scan(lib).await;
     app.hash_all().await;
     let o = app.get_json("/api/duplicates").await;
-    let hashes = o["entries"][0]["hashes"].clone();
+    let hashes = o["copies"][0]["hashes"].clone();
     post(&app, "/api/duplicates/ignore", json!({ "hashes": hashes })).await;
     assert_eq!(app.count("SELECT COUNT(*) FROM duplicate_ignore").await, 1);
 
