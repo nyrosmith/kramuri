@@ -36,7 +36,7 @@ Concise architecture and detail decisions (context · decision · alternatives).
 - New file: belongs to the design of a file in the same library with the same `group_key` (automatically assigned ones preferred), otherwise a new design.
 - Merging marks **all** files of the resulting design as manual; splitting marks the detached files as manual and copies the tags to the new design (tags usually describe all parts).
 - A strategy change (library or folder) regroups only automatically assigned files. Existing designs are reused (the design with the most files of a group stays), newly created designs inherit the metadata (tags, description, source, license, favorite, collections) of their origin, and emptied designs hand their metadata to the recipients. Automatically assigned names are adjusted, names edited by the user (`name_manual`) are not.
-- Files that drop out because of changed ignore patterns are treated like disappeared files (`missing`, grace period) – an accidentally too broad pattern thus costs no metadata.
+- Files that drop out because of changed ignore patterns leave the index on the next scan (no `missing` grace period: they are not gone, only excluded); designs left without files are deleted with their metadata.
 - Move detection: only new files whose size matches a missing file are hashed immediately; all others only in the hashing phase. The search for the missing file spans all libraries.
 
 ## D8 – Background work
