@@ -178,10 +178,9 @@ export function UpdateDialog({ status, onClose }: { status: UpdateStatus; onClos
         <div className={s.howto}>
           <p>{t('update.dockerHint')}</p>
           <pre>
-            <code>
-              {`git pull\ndocker buildx build --platform linux/amd64 -t kramuri:${latest.version} --load .`}
-            </code>
+            <code>{`docker pull ghcr.io/nyrosmith/kramuri:${latest.version}`}</code>
           </pre>
+          <p className={ui.hint}>{t('update.dockerRecreate')}</p>
         </div>
       )}
       {status.install_mode === 'deb' && (

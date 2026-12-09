@@ -657,8 +657,9 @@ export const en: Dict = {
     'The restart is taking unusually long. Check the console window, then reload the page. If the new version does not start: rename kramuri.exe.old to kramuri.exe.',
   'update.noPackage':
     'There is no verifiable Windows package for this version. Please download it from GitHub.',
-  'update.dockerHint':
-    'Inside a container Kramuri cannot update itself. Rebuild the image and restart the container with the same volumes:',
+  'update.dockerHint': 'Inside a container Kramuri cannot update itself. Pull the new image:',
+  'update.dockerRecreate':
+    'Then recreate the container from the new image with the same volumes and options. The data in /data is kept and migrated on start.',
   'update.debHint': 'Download the package and install it in a terminal in the download folder:',
   'update.debRestart':
     'Running Kramuri services then restart with the new version; your data is kept. Reload this page afterwards.',

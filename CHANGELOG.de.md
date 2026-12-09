@@ -6,8 +6,9 @@ Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutsche
 
 ### Neu
 - Update-Hinweis: Kramuri fragt einmal am Tag bei GitHub nach neuen Versionen (Einstellungen → Updates, dort oder mit `KRAMURI_UPDATE_CHECK=false` abschaltbar; es werden keine Daten über die Installation übertragen). Eine neue Version erscheint in der Seitenleiste, mit Release Notes in der Sprache der Oberfläche.
-- Windows: „Jetzt aktualisieren“ sichert die Datenbank, lädt das neue Paket, prüft die Prüfsumme, ersetzt `kramuri.exe` und startet neu. Unter Docker erklärt der Hinweis, wie das Image neu gebaut wird.
+- Windows: „Jetzt aktualisieren“ sichert die Datenbank, lädt das neue Paket, prüft die Prüfsumme, ersetzt `kramuri.exe` und startet neu.
 - Linux-Pakete für Debian 12+, Ubuntu 22.04+, Linux Mint 21+ und Raspberry Pi OS (64 Bit): `kramuri_<version>_amd64.deb` und `_arm64.deb` in den Releases. Auf dem Desktop läuft Kramuri als eigener Benutzer und startet mit jeder Anmeldung (Eintrag „Kramuri“ im Anwendungsmenü); auf Servern und dem Raspberry Pi läuft es mit `sudo systemctl enable --now kramuri` als Systemdienst. Der Update-Hinweis zeigt das passende Paket und den Installationsbefehl.
+- Container-Image in der GitHub Container Registry für amd64 und arm64: `docker run … ghcr.io/nyrosmith/kramuri:latest`, selbst bauen ist nicht mehr nötig. Im Container zeigt der Update-Hinweis den passenden `docker pull`-Befehl.
 - Duplikate-Seite (Seitenleiste „Duplikate“): Designs mit gleichen Dateien, gruppiert nach den beteiligten Designs und sortiert nach doppeltem Speicherplatz. Pro Gruppe: Designs zusammenführen, Gruppe ignorieren (sie erscheint wieder, wenn der Inhalt in einem weiteren Design auftaucht; ignorierte Gruppen haben eine eigene Ansicht) oder eine Kopie entfernen – in externen Libraries nimmt Kramuri sie aus dem Index und trägt eine Ausnahme in der Library ein (die Dateien bleiben auf der Festplatte), im Kramuri-Speicher wird sie gelöscht. Wird die Datei auf der Festplatte gelöscht, verschwindet auch die Ausnahme wieder. Die Design-Seite verlinkt auf ihre Duplikate.
 
 ### Geändert
