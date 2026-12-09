@@ -8,7 +8,7 @@ Kramuri is a self-hosted file manager for maker files (laser, 3D printing, CAD).
 
 - Backend: single crate in the repo root (lib + bin), `src/`. Rust edition 2024, MSRV 1.85.
 - Frontend: `web/` (React 19, TypeScript, Vite, react-router, TanStack Query, three.js, CSS Modules). `build.rs` makes sure `web/dist` exists; rust-embed embeds it.
-- Design decisions with context and alternatives: `docs/decisions.md` (D1–D34). Read the relevant entry before changing an area; add a new entry for new decisions.
+- Design decisions with context and alternatives: `docs/decisions.md` (D1–D35). Read the relevant entry before changing an area; add a new entry for new decisions.
 - Other docs: `docs/theming.md`, `docs/manifest.md`, `docs/backup.md`, `docs/format-verification.md`, `docs/releasing.md`. User-facing changes go into `CHANGELOG.md` (English, Keep a Changelog) **and** `CHANGELOG.de.md` (same entries in German); the release notes are generated from both.
 
 ## Layout
@@ -36,7 +36,7 @@ scripts/build-deb.sh amd64|arm64            # dist/kramuri_<version>_<arch>.deb 
 cargo run --example inspect -- <file>       # debug a handler
 ```
 
-CI (`.github/workflows/ci.yml`, also runs on Forgejo Actions) runs the lints and tests above plus a multi-arch image build without push. Releases come from `.github/workflows/release.yml` on a `vX.Y.Z` tag (see `docs/releasing.md`).
+CI (`.github/workflows/ci.yml`, also runs on Forgejo Actions) runs the lints and tests above plus a multi-arch image build without push. Releases come from `.github/workflows/release.yml` on a `vX.Y.Z` tag, including the image on `ghcr.io/nyrosmith/kramuri` (see `docs/releasing.md`).
 
 ## Rules
 

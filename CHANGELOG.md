@@ -6,8 +6,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ### Added
 - Update notice: Kramuri checks GitHub once a day for new releases (Settings → Updates, can be switched off there or with `KRAMURI_UPDATE_CHECK=false`; no data about the installation is sent). A new version appears in the sidebar with its release notes in the UI language.
-- Windows: "Update now" backs up the database, downloads the new package, verifies its checksum, replaces `kramuri.exe` and restarts. In Docker the notice explains how to rebuild the image.
+- Windows: "Update now" backs up the database, downloads the new package, verifies its checksum, replaces `kramuri.exe` and restarts.
 - Linux packages for Debian 12+, Ubuntu 22.04+, Linux Mint 21+ and Raspberry Pi OS (64 bit): `kramuri_<version>_amd64.deb` and `_arm64.deb` in the releases. On the desktop Kramuri runs as your own user and starts with every login (application menu entry "Kramuri"); on servers and the Raspberry Pi `sudo systemctl enable --now kramuri` runs it as a system service. The update notice shows the matching package and the install command.
+- Container image on the GitHub Container Registry for amd64 and arm64: `docker run … ghcr.io/nyrosmith/kramuri:latest`, no need to build it yourself. In a container the update notice shows the matching `docker pull` command.
 - Duplicates page (sidebar "Duplicates"): designs that share identical files, grouped by the designs involved and sorted by duplicated space. Per group: merge the designs, ignore the group (it shows again when the content turns up in yet another design; ignored groups have their own view), or remove one copy – in external libraries Kramuri takes it out of the index and adds an exception to the library (the files stay on disk), in the Kramuri storage it is deleted. Such an exception is dropped again once the file is deleted on disk. The design page links to its duplicates.
 
 ### Changed

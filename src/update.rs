@@ -219,7 +219,7 @@ fn to_asset(a: &GhAsset) -> Asset {
 pub enum InstallMode {
     /// Windows package: updates itself.
     Windows,
-    /// Container image (`KRAMURI_CONTAINER` is set in the Dockerfile): rebuild the image.
+    /// Container image (`KRAMURI_CONTAINER` is set in the Dockerfile): pull the new image.
     Docker,
     /// Debian package (`KRAMURI_PACKAGE=deb` in its systemd units): install the new .deb.
     Deb,

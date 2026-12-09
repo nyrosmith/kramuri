@@ -4,11 +4,7 @@
 
 ## Docker
 
-Build the image from the repository (CI builds it for `linux/amd64` and `linux/arm64` but does not push it):
-
-```sh
-docker buildx build --platform linux/amd64 -t kramuri:1.0.0 --load .
-```
+Every release publishes the image for `linux/amd64` and `linux/arm64` (Raspberry Pi 4/5 with a 64-bit OS) to the GitHub Container Registry: `ghcr.io/nyrosmith/kramuri` with the tags `X.Y.Z`, `X.Y` and `latest`. Pin a version (`:1.1`) if you want to decide yourself when to update.
 
 Run it:
 
@@ -19,7 +15,7 @@ docker run -d --name kramuri \
   -v /srv/nas/laser:/libraries/laser:ro \
   -v /srv/nas/3d:/libraries/3d:ro \
   -e KRAMURI_PASSWORD='a-long-password' \
-  kramuri:1.0.0
+  ghcr.io/nyrosmith/kramuri:latest
 ```
 
 Then open <http://localhost:8080> and add the folders `/libraries/laser` and `/libraries/3d` under **Libraries**.
@@ -28,7 +24,8 @@ Then open <http://localhost:8080> and add the folders `/libraries/laser` and `/l
 - All data lives in the `/data` volume (see [Backup](backup.md)).
 - The image runs as a user with UID 1000; mounted folders must be readable for it.
 - For access over the internet, put a reverse proxy with HTTPS in front and set a password.
-- Updates: Kramuri shows a notice with the release notes when a new release is out, but cannot replace itself inside a container. Run `git pull`, rebuild the image and start the container again with the same volumes; the data in `/data` is migrated on start.
+- Updates: Kramuri shows a notice with the release notes when a new release is out, but cannot replace itself inside a container. Pull the new image (`docker pull ghcr.io/nyrosmith/kramuri:latest`) and recreate the container with the same volumes and options; the data in `/data` is migrated on start.
+- Build the image yourself instead: `docker buildx build --platform linux/amd64 -t kramuri --load .` in the repository.
 
 ## Debian, Ubuntu, Linux Mint, Raspberry Pi OS
 

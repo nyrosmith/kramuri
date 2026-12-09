@@ -662,7 +662,9 @@ export const de = {
   'update.noPackage':
     'Für diese Version gibt es kein prüfbares Windows-Paket. Bitte manuell von GitHub laden.',
   'update.dockerHint':
-    'Im Container kann sich Kramuri nicht selbst aktualisieren. Baue das Image neu und starte den Container mit denselben Volumes neu:',
+    'Im Container kann sich Kramuri nicht selbst aktualisieren. Lade das neue Image:',
+  'update.dockerRecreate':
+    'Dann den Container mit dem neuen Image und denselben Volumes und Optionen neu erstellen. Die Daten in /data bleiben erhalten und werden beim Start übernommen.',
   'update.debHint':
     'Lade das Paket herunter und installiere es im Ordner des Downloads im Terminal:',
   'update.debRestart':

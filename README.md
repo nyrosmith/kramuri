@@ -38,16 +38,14 @@ Over the years, maker files pile up: LightBurn projects on the NAS, STL download
 
 ## Getting started
 
-The quickest way is Docker. Build the image from this repository, then mount your folders **read-only**:
+The quickest way is Docker. The image (amd64 and arm64, so also for the Raspberry Pi) is on the GitHub Container Registry; mount your folders **read-only**:
 
 ```sh
-docker buildx build -t kramuri:1.0.0 --load .
-
 docker run -d --name kramuri -p 8080:8080 \
   -v kramuri-data:/data \
   -v /srv/nas/laser:/libraries/laser:ro \
   -e KRAMURI_PASSWORD='a-long-password' \
-  kramuri:1.0.0
+  ghcr.io/nyrosmith/kramuri:latest
 ```
 
 Open <http://localhost:8080>, add `/libraries/laser` under **Libraries**, and Kramuri starts indexing. The library is usable as soon as the inventory is done; previews follow in the background.
