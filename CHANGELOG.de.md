@@ -2,6 +2,11 @@
 
 Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutschen Release Notes, die Kramuri im Update-Hinweis anzeigt. Ab Version 1.1.0 gepflegt.
 
+## [Unreleased]
+
+### Geändert
+- Die Duplikate-Seite hat zwei Abschnitte: „Komplett doppelte Designs“ (jede Datei gibt es auch woanders, das ganze Design kann ohne Inhaltsverlust weg; „Design entfernen“) und „Gleiche Dateien in verschiedenen Designs“ (Designs, die einzelne Dateien teilen, aber auch eigene haben). Eine Datei erscheint nur noch in einem davon. Das Abzeichen „Vollständige Kopie“ heißt jetzt „Komplett doppelt“.
+
 ## [1.1.0] – 2026-12-09
 
 ### Neu

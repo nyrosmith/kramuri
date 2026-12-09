@@ -401,7 +401,7 @@ export const en: Dict = {
   'dupes.open': 'Open',
   'dupes.ignored': 'Ignored',
   'dupes.hint':
-    'The same files in different designs. Merge them if they are the same project. Remove a copy if it is not needed. Ignore them if the copy is intended – if the content turns up in yet another design, the group shows again.',
+    'Merge if they are the same project. Remove a copy if it is not needed. Ignore it if the copy is intended – if the content turns up in yet another design, it shows again.',
   'dupes.onlyDesign': 'Only with “{name}”',
   'dupes.showAll': 'Show all duplicates',
   'dupes.empty': 'No duplicates.',
@@ -412,6 +412,16 @@ export const en: Dict = {
   'dupes.wasted': '{size} duplicated',
   'dupes.sharedOf': '{shared} of {total} files identical',
   'dupes.fullCopy': 'Complete copy',
+  'dupes.copiesTitle': 'Fully duplicated designs',
+  'dupes.copiesHint':
+    'Every file of these designs also exists in other designs. Removing the design loses no content.',
+  'dupes.sharedTitle': 'Identical files in different designs',
+  'dupes.sharedHint':
+    'These designs share some files but also have files of their own. Identical means: exactly the same content, whatever the file is called.',
+  'dupes.copyHeadline': 'Everything in “{name}” also exists elsewhere',
+  'dupes.removeDesignAction': 'Remove design',
+  'dupes.removeDesignTitle': 'Remove the design “{name}”?',
+  'dupes.moreCopies': '{count} more show up once these are sorted out.',
   'dupes.files': '{count} files',
   'dupes.filesOne': '1 file',
   'dupes.merge': 'Merge',
