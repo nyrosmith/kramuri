@@ -29,7 +29,7 @@ Over the years, maker files pile up: LightBurn projects on the NAS, STL download
 - **Previews for maker formats:** SVG, DXF, LightBurn, STL/3MF (with a 3D viewer), G-code, FreeCAD, STEP, CorelDRAW, Illustrator/EPS and images, plus slicer info such as print time and filament.
 - **Designs instead of loose files:** related files are grouped automatically, even across messy folder layouts; merge and split by hand when needed.
 - **Search that forgives typos:** full text over names, tags and paths, facets and a filter syntax such as `cat:laser tag:wood -tag:test fox`.
-- **Organise:** tags, favourites, collections; renames and moves are detected by content, and a duplicates page finds identical files across designs (merge, ignore or remove a copy).
+- **Organise:** tags, favourites, collections; renames and moves are detected by content, and a duplicates page finds identical files across designs and whole designs that are complete copies (merge, ignore or remove a copy).
 - **Lean:** a single binary with an embedded web UI and SQLite, under 30 MB of RAM when idle (measured with 5,000 files). English and German UI, light and dark theme, custom themes, no telemetry (the only outgoing request is a daily update check against GitHub, which can be switched off).
 
 | Search with filters | Design detail with metadata |
