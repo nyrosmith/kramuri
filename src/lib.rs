@@ -1,4 +1,5 @@
 pub mod api;
+pub mod apps;
 pub mod auth;
 pub mod backup;
 pub mod config;
@@ -70,6 +71,7 @@ pub async fn init(cfg: Config) -> Result<AppState> {
         search: Arc::new(fts),
         env_password_hash: std::sync::OnceLock::new(),
         update: update::Updater::default(),
+        tickets: apps::Tickets::default(),
     });
     data_migrations::run(&app).await?;
     preview::follow_preview_dir(&app).await?;

@@ -4,6 +4,9 @@ Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutsche
 
 ## [Unreleased]
 
+### Neu
+- „Öffnen mit“ in der Dateiliste. Einstellungen → Externe Programme: Programm hinzufügen, indem man seine Datei wählt (.exe, Mac-App, Programm oder AppImage); für LightBurn, FreeCAD, Inkscape, OrcaSlicer, Bambu Studio und PrusaSlicer sind Name und Dateitypen schon ausgefüllt, und Kramuri schlägt vor, was es findet. In einem Browser auf dem Rechner, auf dem Kramuri läuft, startet Kramuri das Programm mit der Datei. Von einem anderen Rechner aus öffnen OrcaSlicer und Bambu Studio (nur 3MF) die Datei über ihren eigenen Link.
+
 ### Geändert
 - Die Duplikate-Seite hat zwei Abschnitte: „Komplett doppelte Designs“ (jede Datei gibt es auch woanders, das ganze Design kann ohne Inhaltsverlust weg; „Design entfernen“) und „Gleiche Dateien in verschiedenen Designs“ (Designs, die einzelne Dateien teilen, aber auch eigene haben). Eine Datei erscheint nur noch in einem davon. Das Abzeichen „Vollständige Kopie“ heißt jetzt „Komplett doppelt“.
 

@@ -459,3 +459,48 @@ export interface DuplicateOverview {
   entries: DuplicateEntry[];
   entries_total: number;
 }
+
+/** An entry of the "Open with" menu. */
+export interface ProgramMenuEntry {
+  /** Program id (`launch`) or preset id (`link`). */
+  id: string;
+  name: string;
+  /** `launch`: Kramuri starts it on its machine; `link`: the program's own link. */
+  method: 'launch' | 'link';
+  extensions: string[];
+  /** `{url}` = percent-encoded download URL. */
+  link_template?: string;
+  link_template_mac?: string;
+}
+
+/** A program the user added. */
+export interface Program {
+  id: string;
+  name: string;
+  path: string;
+  args: string[];
+  extensions: string[];
+  preset: string | null;
+}
+
+export interface ProgramPreset {
+  id: string;
+  name: string;
+  key: string;
+  extensions: string[];
+}
+
+export interface ProgramSettings {
+  editable: boolean;
+  programs: Program[];
+  links: { id: string; name: string; extensions: string[]; enabled: boolean }[];
+  presets: ProgramPreset[];
+}
+
+export interface ProgramSuggestion {
+  preset: string;
+  name: string;
+  path: string;
+  args: string[];
+  extensions: string[];
+}

@@ -17,6 +17,8 @@ pub struct App {
     pub search: Arc<dyn SearchIndex>,
     pub env_password_hash: std::sync::OnceLock<Option<String>>,
     pub update: crate::update::Updater,
+    /// Download tickets for program links ("Open in OrcaSlicer").
+    pub tickets: crate::apps::Tickets,
 }
 
 impl App {

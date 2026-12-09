@@ -7,6 +7,7 @@ use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::state::AppState;
 
+mod apps;
 mod backups;
 mod collections;
 mod designs;
@@ -107,6 +108,14 @@ pub fn router(state: AppState) -> Router {
         .route("/files/{id}/download", get(files::download))
         .route("/files/{id}/view", get(files::view))
         .route("/files/{id}/open", post(local::open_file))
+        .route("/files/{id}/link", post(apps::link))
+        .route("/fetch/{ticket}/{name}", get(apps::fetch))
+        .route("/programs", get(apps::list))
+        .route(
+            "/programs/settings",
+            get(apps::settings).put(apps::set_settings),
+        )
+        .route("/programs/suggestions", get(apps::suggestions))
         .route("/duplicates", get(duplicates::overview))
         .route("/duplicates/ignore", post(duplicates::ignore))
         .route("/duplicates/unignore", post(duplicates::unignore))

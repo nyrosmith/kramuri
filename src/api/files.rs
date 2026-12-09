@@ -80,7 +80,7 @@ pub async fn view(State(app): State<AppState>, Path(id): Path<i64>) -> ApiResult
     serve(&app, id, true).await
 }
 
-async fn serve(app: &AppState, id: i64, inline: bool) -> ApiResult<Response> {
+pub(super) async fn serve(app: &AppState, id: i64, inline: bool) -> ApiResult<Response> {
     let (rel, file_type, status, lib_id): (String, String, String, i64) =
         sqlx::query_as("SELECT rel_path, file_type, status, library_id FROM file WHERE id = ?")
             .bind(id)

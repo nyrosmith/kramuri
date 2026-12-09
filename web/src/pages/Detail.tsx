@@ -19,6 +19,7 @@ import { useDesign, useInfo, useInvalidateDesigns } from '../lib/hooks';
 import { metaRows } from '../lib/meta';
 import { IMAGE_ACCEPT, isImage, uploadFiles } from '../lib/upload';
 import { Icon } from '../components/Icon';
+import { OpenWith } from '../components/OpenWith';
 import { acknowledgeProblems, explainProblem } from '../lib/problems';
 import { api } from '../api/client';
 import type { DesignDetail, FileInfo } from '../api/types';
@@ -517,6 +518,7 @@ function FileRow({
             </Button>
           </>
         )}
+        {f.downloadable && <OpenWith fileId={f.id} fileName={f.name} onError={setOpenError} />}
         {f.downloadable && VIEWABLE_TYPES.includes(f.file_type) && (
           <a href={`/api/files/${f.id}/view`} target="_blank" rel="noopener noreferrer">
             <Button small icon="eye" tabIndex={-1}>

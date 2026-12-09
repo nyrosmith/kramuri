@@ -17,18 +17,23 @@ interface Listing {
   truncated: boolean;
   files: number;
   crumbs: { label: string; path: string }[];
+  programs: { label: string; path: string }[];
 }
 
-/** Browses folders on the server to choose a library root. */
+/** Browses folders on the server to choose a library root, or (`program`) a program:
+ *  an executable, AppImage or `.app` bundle. */
 export function FolderPicker({
   initial,
+  mode = 'folder',
   onPick,
   onClose,
 }: {
   initial?: string;
+  mode?: 'folder' | 'program';
   onPick: (path: string) => void;
   onClose: () => void;
 }) {
+  const programMode = mode === 'program';
   const { t } = useI18n();
   const [path, setPath] = useState(initial?.trim() || '');
   const [typed, setTyped] = useState<string | null>(null);
@@ -36,10 +41,14 @@ export function FolderPicker({
   // A folder in the list chosen without opening it (e.g. one without subfolders).
   const [selected, setSelected] = useState<string | null>(null);
   const listing = useQuery({
-    queryKey: ['fs', path, hidden],
+    queryKey: ['fs', path, hidden, mode],
     queryFn: () =>
       api.get<Listing>(
-        `/fs/dirs?${new URLSearchParams({ ...(path ? { path } : {}), hidden: String(hidden) })}`,
+        `/fs/dirs?${new URLSearchParams({
+          ...(path ? { path } : {}),
+          hidden: String(hidden),
+          ...(programMode ? { programs: 'true' } : {}),
+        })}`,
       ),
     placeholderData: (prev) => prev,
     retry: false,
@@ -51,25 +60,33 @@ export function FolderPicker({
     setSelected(null);
   };
   const selectedEntry = d?.entries.find((e) => e.path === selected) ?? null;
-  const target = selectedEntry
-    ? {
-        path: selectedEntry.path,
-        name: selectedEntry.name,
-        library: selectedEntry.library,
+  const selectedProgram = d?.programs.find((p) => p.path === selected) ?? null;
+  const target = programMode
+    ? selectedProgram && {
+        path: selectedProgram.path,
+        name: selectedProgram.label,
+        library: null,
         dataDir: false,
       }
-    : d
+    : selectedEntry
       ? {
-          path: d.path,
-          name: d.crumbs[d.crumbs.length - 1]?.label ?? d.path,
-          library: d.library,
-          dataDir: d.is_data_dir,
+          path: selectedEntry.path,
+          name: selectedEntry.name,
+          library: selectedEntry.library,
+          dataDir: false,
         }
-      : null;
+      : d
+        ? {
+            path: d.path,
+            name: d.crumbs[d.crumbs.length - 1]?.label ?? d.path,
+            library: d.library,
+            dataDir: d.is_data_dir,
+          }
+        : null;
 
   return (
     <Modal
-      title={t('picker.title')}
+      title={programMode ? t('picker.programTitle') : t('picker.title')}
       onClose={onClose}
       wide
       footer={
@@ -81,7 +98,11 @@ export function FolderPicker({
             disabled={!target || target.dataDir || !!target.library}
             onClick={() => target && onPick(target.path)}
           >
-            {target ? t('picker.chooseNamed', { name: target.name }) : t('picker.choose')}
+            {target
+              ? t('picker.chooseNamed', { name: target.name })
+              : programMode
+                ? t('picker.chooseProgram')
+                : t('picker.choose')}
           </Button>
         </>
       }
@@ -169,7 +190,23 @@ export function FolderPicker({
             )}
           </li>
         ))}
-        {d && d.entries.length === 0 && <li className={s.empty}>{t('picker.empty')}</li>}
+        {d?.programs.map((p) => (
+          <li key={p.path} className={s.row}>
+            <button
+              type="button"
+              className={`${s.entry} ${selected === p.path ? s.selected : ''}`}
+              aria-pressed={selected === p.path}
+              onClick={() => setSelected(selected === p.path ? null : p.path)}
+              onDoubleClick={() => onPick(p.path)}
+            >
+              <Icon name="external" />
+              <span className={s.entryName}>{p.label}</span>
+            </button>
+          </li>
+        ))}
+        {d && d.entries.length === 0 && d.programs.length === 0 && (
+          <li className={s.empty}>{programMode ? t('picker.noPrograms') : t('picker.empty')}</li>
+        )}
       </ul>
       <div className={ui.row}>
         <label className={ui.hint}>
@@ -177,10 +214,14 @@ export function FolderPicker({
           {t('picker.hidden')}
         </label>
         {d?.truncated && <span className={ui.hint}>{t('picker.truncated')}</span>}
-        {d && <span className={ui.hint}>{t('picker.files', { count: d.files })}</span>}
+        {d && !programMode && (
+          <span className={ui.hint}>{t('picker.files', { count: d.files })}</span>
+        )}
       </div>
-      {d?.library && <p className={ui.notice}>{t('picker.isLibrary', { name: d.library })}</p>}
-      {d?.is_data_dir && <p className={ui.notice}>{t('picker.dataDir')}</p>}
+      {!programMode && d?.library && (
+        <p className={ui.notice}>{t('picker.isLibrary', { name: d.library })}</p>
+      )}
+      {!programMode && d?.is_data_dir && <p className={ui.notice}>{t('picker.dataDir')}</p>}
     </Modal>
   );
 }
