@@ -30,18 +30,23 @@ const LIMIT: usize = 200;
 
 #[derive(Debug, Serialize)]
 pub struct Overview {
-    /// Entries in the requested view (open or ignored), before the limit.
+    /// Entries in the requested view (open or ignored), both sections, before the limit.
     pub total: usize,
     /// Bytes that are stored more than once in the requested view.
     pub wasted: i64,
     pub open_total: usize,
     pub ignored_total: usize,
+    /// Designs whose every file exists in other designs (first design of each entry).
+    pub copies: Vec<Entry>,
+    pub copies_total: usize,
+    /// Files shared by designs that also hold files of their own.
     pub entries: Vec<Entry>,
+    pub entries_total: usize,
 }
 
 #[derive(Debug, Serialize)]
 pub struct Entry {
-    /// Stable key: the design ids.
+    /// Stable key: the design ids (a copy entry: "c" and the copy's id).
     pub key: String,
     pub hashes: Vec<String>,
     /// One line per shared content: a file name and its size.
@@ -85,10 +90,25 @@ struct Row {
     library_kind: String,
 }
 
+/// Content shared by a set of designs.
 struct Raw {
     designs: Vec<i64>,
     hashes: Vec<String>,
     ignored: bool,
+}
+
+/// A design whose every present file exists in other designs.
+struct Copy {
+    design: i64,
+    hashes: Vec<String>,
+    /// The other designs holding any of these contents.
+    others: Vec<i64>,
+    ignored: bool,
+}
+
+struct Classified {
+    copies: Vec<Copy>,
+    groups: Vec<Raw>,
 }
 
 async fn rows(app: &App) -> Result<Vec<Row>> {
@@ -105,31 +125,94 @@ async fn rows(app: &App) -> Result<Vec<Row>> {
     .await?)
 }
 
-/// Groups hashes by the set of designs holding them; ignored and open hashes never share
-/// an entry.
-fn group(rows: &[Row], ignores: &HashMap<String, i64>) -> Vec<Raw> {
+/// Present files per design, for the designs in `rows`.
+async fn file_counts(app: &App, rows: &[Row]) -> Result<HashMap<i64, i64>> {
+    let ids: BTreeSet<i64> = rows.iter().map(|r| r.design_id).collect();
+    Ok(sqlx::query_as::<_, (i64, i64)>(
+        "SELECT design_id, COUNT(*) FROM file
+         WHERE status = 'present' AND design_id IN (SELECT value FROM json_each(?))
+         GROUP BY design_id",
+    )
+    .bind(serde_json::to_string(&ids)?)
+    .fetch_all(&app.db)
+    .await?
+    .into_iter()
+    .collect())
+}
+
+/// Splits the duplicated content into complete copies and shared files, per view (open
+/// or ignored; a content is ignored while no further design holds it).
+///
+/// A design is a complete copy in a view when every present file of it has a content of
+/// that view. It gets its own entry, unless another complete copy holds all its contents
+/// (that one's entry lists it). Shared files: content grouped by the set of designs
+/// holding it, complete copies left out; content left in fewer than two designs drops out.
+fn classify(
+    rows: &[Row],
+    ignores: &HashMap<String, i64>,
+    counts: &HashMap<i64, i64>,
+) -> Classified {
     let mut by_hash: BTreeMap<&str, BTreeSet<i64>> = BTreeMap::new();
     for r in rows {
         by_hash.entry(&r.hash).or_default().insert(r.design_id);
     }
-    let mut groups: BTreeMap<(bool, Vec<i64>), Vec<String>> = BTreeMap::new();
-    for (hash, designs) in by_hash {
-        let ignored = ignores
-            .get(hash)
-            .is_some_and(|&n| n >= designs.len() as i64);
-        groups
-            .entry((ignored, designs.into_iter().collect()))
-            .or_default()
-            .push(hash.to_string());
-    }
-    groups
-        .into_iter()
-        .map(|((ignored, designs), hashes)| Raw {
+    let ignored_hash = |h: &str| {
+        ignores
+            .get(h)
+            .is_some_and(|&n| n >= by_hash[h].len() as i64)
+    };
+    let mut copies = Vec::new();
+    let mut groups = Vec::new();
+    for view in [false, true] {
+        let mut files: BTreeMap<i64, i64> = BTreeMap::new();
+        let mut contents: HashMap<i64, BTreeSet<&str>> = HashMap::new();
+        for r in rows.iter().filter(|r| ignored_hash(&r.hash) == view) {
+            *files.entry(r.design_id).or_default() += 1;
+            contents.entry(r.design_id).or_default().insert(&r.hash);
+        }
+        let full: BTreeSet<i64> = files
+            .iter()
+            .filter(|&(d, n)| counts.get(d).is_some_and(|c| n >= c))
+            .map(|(&d, _)| d)
+            .collect();
+        for &d in &full {
+            let mine = &contents[&d];
+            // Another complete copy with all of these contents (equal sets: the lower id).
+            let covered = by_hash[mine.first().unwrap()].iter().any(|&e| {
+                e != d
+                    && full.contains(&e)
+                    && contents[&e].is_superset(mine)
+                    && (contents[&e].len() > mine.len() || e < d)
+            });
+            if covered {
+                continue;
+            }
+            let others: BTreeSet<i64> = mine
+                .iter()
+                .flat_map(|h| by_hash[h].iter().copied())
+                .filter(|&e| e != d)
+                .collect();
+            copies.push(Copy {
+                design: d,
+                hashes: mine.iter().map(|h| h.to_string()).collect(),
+                others: others.into_iter().collect(),
+                ignored: view,
+            });
+        }
+        let mut sets: BTreeMap<Vec<i64>, Vec<String>> = BTreeMap::new();
+        for (&hash, designs) in by_hash.iter().filter(|(h, _)| ignored_hash(h) == view) {
+            let rest: Vec<i64> = designs.difference(&full).copied().collect();
+            if rest.len() > 1 {
+                sets.entry(rest).or_default().push(hash.to_string());
+            }
+        }
+        groups.extend(sets.into_iter().map(|(designs, hashes)| Raw {
             designs,
             hashes,
-            ignored,
-        })
-        .collect()
+            ignored: view,
+        }));
+    }
+    Classified { copies, groups }
 }
 
 async fn ignores(app: &App) -> Result<HashMap<String, i64>> {
@@ -142,11 +225,19 @@ async fn ignores(app: &App) -> Result<HashMap<String, i64>> {
     )
 }
 
-/// Number of open entries (for the navigation).
-pub async fn open_count(app: &App) -> Result<usize> {
+async fn classified(app: &App) -> Result<(Vec<Row>, HashMap<i64, i64>, Classified)> {
     let rows = rows(app).await?;
     let ignores = ignores(app).await?;
-    Ok(group(&rows, &ignores).iter().filter(|g| !g.ignored).count())
+    let counts = file_counts(app, &rows).await?;
+    let c = classify(&rows, &ignores, &counts);
+    Ok((rows, counts, c))
+}
+
+/// Number of open entries in both sections (for the navigation).
+pub async fn open_count(app: &App) -> Result<usize> {
+    let (_, _, c) = classified(app).await?;
+    Ok(c.copies.iter().filter(|g| !g.ignored).count()
+        + c.groups.iter().filter(|g| !g.ignored).count())
 }
 
 fn wasted(rows: &[&Row]) -> i64 {
@@ -172,119 +263,190 @@ fn common_dir<'a>(paths: impl Iterator<Item = &'a str>) -> String {
     common.unwrap_or_default().join("/")
 }
 
+fn file_name(r: &Row) -> String {
+    library::grouping::split_rel(&r.rel_path).1.to_string()
+}
+
 /// The overview: open entries, or the ignored ones; optionally only entries with `design`.
 pub async fn overview(app: &App, ignored: bool, design: Option<i64>) -> Result<Overview> {
-    let rows = rows(app).await?;
-    let ignores = ignores(app).await?;
-    let groups = group(&rows, &ignores);
-    let in_view = |g: &&Raw| design.is_none_or(|d| g.designs.contains(&d));
-    let open_total = groups.iter().filter(|g| !g.ignored).filter(in_view).count();
-    let ignored_total = groups.iter().filter(|g| g.ignored).filter(in_view).count();
-    let selected: Vec<&Raw> = groups
+    let (rows, counts, c) = classified(app).await?;
+    let copy_in_view = |g: &&Copy| design.is_none_or(|d| g.design == d || g.others.contains(&d));
+    let group_in_view = |g: &&Raw| design.is_none_or(|d| g.designs.contains(&d));
+    let open_total = c
+        .copies
         .iter()
-        .filter(|g| g.ignored == ignored)
-        .filter(in_view)
-        .collect();
+        .filter(|g| !g.ignored)
+        .filter(copy_in_view)
+        .count()
+        + c.groups
+            .iter()
+            .filter(|g| !g.ignored)
+            .filter(group_in_view)
+            .count();
+    let ignored_total = c
+        .copies
+        .iter()
+        .filter(|g| g.ignored)
+        .filter(copy_in_view)
+        .count()
+        + c.groups
+            .iter()
+            .filter(|g| g.ignored)
+            .filter(group_in_view)
+            .count();
 
     let mut by_hash: HashMap<&str, Vec<&Row>> = HashMap::new();
     for r in &rows {
         by_hash.entry(&r.hash).or_default().push(r);
     }
-    let mut entries: Vec<(i64, &Raw)> = selected
-        .into_iter()
+    let own_rows = |d: i64, hashes: &[String]| -> Vec<&Row> {
+        hashes
+            .iter()
+            .flat_map(|h| by_hash[h.as_str()].iter().copied())
+            .filter(|r| r.design_id == d)
+            .collect()
+    };
+
+    // A complete copy wastes all its bytes: removing it loses no content.
+    let mut copies: Vec<(i64, &Copy)> = c
+        .copies
+        .iter()
+        .filter(|g| g.ignored == ignored)
+        .filter(copy_in_view)
         .map(|g| {
             (
-                g.hashes.iter().map(|h| wasted(&by_hash[h.as_str()])).sum(),
+                own_rows(g.design, &g.hashes).iter().map(|r| r.size).sum(),
                 g,
             )
         })
         .collect();
-    let wasted_total = entries.iter().map(|e| e.0).sum();
-    let total = entries.len();
-    entries.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.designs.cmp(&b.1.designs)));
-    entries.truncate(LIMIT);
-
-    let design_ids: Vec<i64> = entries
+    let mut groups: Vec<(i64, &Raw)> = c
+        .groups
         .iter()
-        .flat_map(|e| e.1.designs.iter().copied())
+        .filter(|g| g.ignored == ignored)
+        .filter(group_in_view)
+        .map(|g| {
+            (
+                // Only the copies in these designs: a complete copy counts in its own entry.
+                g.hashes
+                    .iter()
+                    .map(|h| {
+                        let rows: Vec<&Row> = by_hash[h.as_str()]
+                            .iter()
+                            .copied()
+                            .filter(|r| g.designs.contains(&r.design_id))
+                            .collect();
+                        wasted(&rows)
+                    })
+                    .sum(),
+                g,
+            )
+        })
+        .collect();
+    let wasted_total =
+        copies.iter().map(|e| e.0).sum::<i64>() + groups.iter().map(|e| e.0).sum::<i64>();
+    let copies_total = copies.len();
+    let entries_total = groups.len();
+    copies.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.design.cmp(&b.1.design)));
+    copies.truncate(LIMIT);
+    groups.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.designs.cmp(&b.1.designs)));
+    groups.truncate(LIMIT);
+
+    let design_ids: Vec<i64> = copies
+        .iter()
+        .flat_map(|e| std::iter::once(e.1.design).chain(e.1.others.iter().copied()))
+        .chain(groups.iter().flat_map(|e| e.1.designs.iter().copied()))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
-    let ids_json = serde_json::to_string(&design_ids)?;
-    let info: HashMap<i64, (String, i64)> = sqlx::query_as::<_, (i64, String, i64)>(
-        "SELECT d.id, d.name,
-            (SELECT COUNT(*) FROM file f WHERE f.design_id = d.id AND f.status = 'present')
-         FROM design d WHERE d.id IN (SELECT value FROM json_each(?))",
+    let names: HashMap<i64, String> = sqlx::query_as::<_, (i64, String)>(
+        "SELECT id, name FROM design WHERE id IN (SELECT value FROM json_each(?))",
     )
-    .bind(&ids_json)
+    .bind(serde_json::to_string(&design_ids)?)
     .fetch_all(&app.db)
     .await?
     .into_iter()
-    .map(|(id, name, n)| (id, (name, n)))
     .collect();
     let visuals = cover::visuals(&app.db, &design_ids).await?;
 
-    let entries = entries
+    let entry_design = |id: i64, hashes: &[String]| {
+        let mine = own_rows(id, hashes);
+        let file_count = counts.get(&id).copied().unwrap_or_default();
+        let visual = visuals.get(&id);
+        EntryDesign {
+            id,
+            name: names.get(&id).cloned().unwrap_or_default(),
+            cover_file_id: visual.and_then(|v| v.cover_file_id),
+            icon_category: visual.map_or_else(|| "other".into(), |v| v.icon_category.clone()),
+            library_name: mine[0].library_name.clone(),
+            managed: mine[0].library_kind == "managed",
+            folder: common_dir(mine.iter().map(|r| r.rel_path.as_str())),
+            full_copy: mine.len() as i64 >= file_count,
+            file_count,
+            shared_file_ids: mine.iter().map(|r| r.id).collect(),
+        }
+    };
+
+    let copies = copies
         .into_iter()
-        .map(|(wasted, g)| {
-            let files = g
+        .map(|(wasted, g)| Entry {
+            key: format!("c{}", g.design),
+            hashes: g.hashes.clone(),
+            files: own_rows(g.design, &g.hashes)
+                .into_iter()
+                .map(|r| SharedFile {
+                    name: file_name(r),
+                    size: r.size,
+                })
+                .collect(),
+            wasted,
+            designs: std::iter::once(g.design)
+                .chain(g.others.iter().copied())
+                .map(|id| entry_design(id, &g.hashes))
+                .collect(),
+        })
+        .collect();
+    let entries = groups
+        .into_iter()
+        .map(|(wasted, g)| Entry {
+            key: g
+                .designs
+                .iter()
+                .map(i64::to_string)
+                .collect::<Vec<_>>()
+                .join("-"),
+            hashes: g.hashes.clone(),
+            files: g
                 .hashes
                 .iter()
                 .map(|h| {
-                    let r = by_hash[h.as_str()][0];
+                    let r = by_hash[h.as_str()]
+                        .iter()
+                        .find(|r| g.designs.contains(&r.design_id))
+                        .unwrap();
                     SharedFile {
-                        name: library::grouping::split_rel(&r.rel_path).1.to_string(),
+                        name: file_name(r),
                         size: r.size,
                     }
                 })
-                .collect();
-            let designs = g
+                .collect(),
+            wasted,
+            designs: g
                 .designs
                 .iter()
-                .map(|&id| {
-                    let mine: Vec<&Row> = g
-                        .hashes
-                        .iter()
-                        .flat_map(|h| by_hash[h.as_str()].iter().copied())
-                        .filter(|r| r.design_id == id)
-                        .collect();
-                    let (name, file_count) = info.get(&id).cloned().unwrap_or_default();
-                    let visual = visuals.get(&id);
-                    EntryDesign {
-                        id,
-                        name,
-                        cover_file_id: visual.and_then(|v| v.cover_file_id),
-                        icon_category: visual
-                            .map_or_else(|| "other".into(), |v| v.icon_category.clone()),
-                        library_name: mine[0].library_name.clone(),
-                        managed: mine[0].library_kind == "managed",
-                        folder: common_dir(mine.iter().map(|r| r.rel_path.as_str())),
-                        full_copy: mine.len() as i64 >= file_count,
-                        file_count,
-                        shared_file_ids: mine.iter().map(|r| r.id).collect(),
-                    }
-                })
-                .collect();
-            Entry {
-                key: g
-                    .designs
-                    .iter()
-                    .map(i64::to_string)
-                    .collect::<Vec<_>>()
-                    .join("-"),
-                hashes: g.hashes.clone(),
-                files,
-                wasted,
-                designs,
-            }
+                .map(|&id| entry_design(id, &g.hashes))
+                .collect(),
         })
         .collect();
     Ok(Overview {
-        total,
+        total: copies_total + entries_total,
         wasted: wasted_total,
         open_total,
         ignored_total,
+        copies,
+        copies_total,
         entries,
+        entries_total,
     })
 }
 

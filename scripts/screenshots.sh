@@ -17,6 +17,7 @@ shot() {
 shot overview "/" 1440,900
 shot search "/?q=kat:laser" 1440,900
 shot detail "/designs/${DETAIL_ID:-1}" 1440,1100
+shot duplicates "/duplicates" 1440,1000
 # docs/screenshots/programs.png is the "External programs" section cropped from a tall
 # settings page (headless Chrome renders an empty page after scrolling to an anchor):
 #   shot settings "/settings" 1440,6000, then crop the section (needs a local browser,

@@ -452,7 +452,12 @@ export interface DuplicateOverview {
   wasted: number;
   open_total: number;
   ignored_total: number;
+  /** Designs whose every file exists elsewhere; the copy is the first design. */
+  copies: DuplicateEntry[];
+  copies_total: number;
+  /** Files shared by designs that also hold files of their own. */
   entries: DuplicateEntry[];
+  entries_total: number;
 }
 
 /** An entry of the "Open with" menu. */

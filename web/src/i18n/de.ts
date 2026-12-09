@@ -47,7 +47,7 @@ export const de = {
 
   'card.missing': 'Dateien fehlen',
   'card.missingSome': '{count} fehlt',
-  'card.fullCopy': 'Vollständige Kopie',
+  'card.fullCopy': 'Komplett doppelt',
   'card.duplicateFile': '1 Datei doppelt',
   'card.duplicateFiles': '{count} Dateien doppelt',
   'card.files': '{count} Dateien',
@@ -422,7 +422,7 @@ export const de = {
   'dupes.open': 'Offen',
   'dupes.ignored': 'Ignoriert',
   'dupes.hint':
-    'Gleiche Dateien in verschiedenen Designs. Zusammenführen, wenn es dasselbe Projekt ist. Kopie entfernen, wenn eine überflüssig ist. Ignorieren, wenn die Kopie gewollt ist – taucht der Inhalt in einem weiteren Design auf, erscheint die Gruppe wieder.',
+    'Zusammenführen, wenn es dasselbe Projekt ist. Entfernen, wenn eine Kopie überflüssig ist. Ignorieren, wenn die Kopie gewollt ist – taucht der Inhalt in einem weiteren Design auf, erscheint er wieder.',
   'dupes.onlyDesign': 'Nur mit „{name}“',
   'dupes.showAll': 'Alle Duplikate zeigen',
   'dupes.empty': 'Keine Duplikate.',
@@ -432,7 +432,17 @@ export const de = {
   'dupes.sameFilesOne': '1 gleiche Datei',
   'dupes.wasted': '{size} doppelt',
   'dupes.sharedOf': '{shared} von {total} Dateien gleich',
-  'dupes.fullCopy': 'Vollständige Kopie',
+  'dupes.fullCopy': 'Komplett doppelt',
+  'dupes.copiesTitle': 'Komplett doppelte Designs',
+  'dupes.copiesHint':
+    'Jede Datei dieser Designs gibt es auch in anderen Designs. Entfernst du das Design, geht kein Inhalt verloren.',
+  'dupes.sharedTitle': 'Gleiche Dateien in verschiedenen Designs',
+  'dupes.sharedHint':
+    'Diese Designs teilen einzelne Dateien, haben aber auch eigene. Gleich heißt: exakt derselbe Inhalt, egal wie die Datei heißt.',
+  'dupes.copyHeadline': 'Alles aus „{name}“ gibt es auch woanders',
+  'dupes.removeDesignAction': 'Design entfernen',
+  'dupes.removeDesignTitle': 'Design „{name}“ entfernen?',
+  'dupes.moreCopies': '{count} weitere werden nach dem Aufräumen angezeigt.',
   'dupes.files': '{count} Dateien',
   'dupes.filesOne': '1 Datei',
   'dupes.merge': 'Zusammenführen',
