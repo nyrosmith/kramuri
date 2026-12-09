@@ -26,6 +26,8 @@ pub struct DesignSummary {
     pub file_count: i64,
     pub missing_count: i64,
     pub has_duplicates: bool,
+    /// Present files whose content is also in another design (not ignored).
+    pub duplicate_files: i64,
     /// STL/3MF file the browser should render a preview for (no cover yet).
     pub client_render: Option<ClientRender>,
     /// Distinct file types of the present files (for the card).
@@ -90,6 +92,9 @@ enum Skip {
 /// without present files use all their files.
 const CATEGORY_FILES: &str = "(f.status = 'present' OR NOT EXISTS
     (SELECT 1 FROM file g WHERE g.design_id = f.design_id AND g.status = 'present'))";
+
+/// File `f` is a duplicate the user has not ignored.
+const DUPLICATE_FILE: &str = crate::active_duplicate_sql!();
 
 /// Design `d` has a present duplicate the user has not ignored.
 const DUPLICATE: &str = concat!(
@@ -624,7 +629,7 @@ struct SummaryRow {
     favorite: bool,
     file_count: i64,
     missing_count: i64,
-    has_duplicates: bool,
+    duplicate_files: i64,
     tags: String,
     types: String,
 }
@@ -640,7 +645,7 @@ pub async fn summaries(app: &App, ids: &[i64]) -> Result<Vec<DesignSummary>> {
             EXISTS (SELECT 1 FROM favorite WHERE design_id = d.id AND user_id = {USER_ID}) AS favorite,
             (SELECT COUNT(*) FROM file WHERE design_id = d.id) AS file_count,
             (SELECT COUNT(*) FROM file WHERE design_id = d.id AND status = 'missing') AS missing_count,
-            {DUPLICATE} AS has_duplicates,
+            (SELECT COUNT(*) FROM file f WHERE f.design_id = d.id AND {DUPLICATE_FILE}) AS duplicate_files,
             COALESCE((SELECT json_group_array(t.name) FROM (SELECT t.name FROM design_tag dt JOIN tag t ON t.id = dt.tag_id
                 WHERE dt.design_id = d.id ORDER BY t.name) t), '[]') AS tags,
             COALESCE((SELECT json_group_array(ft.file_type) FROM (SELECT DISTINCT file_type FROM file
@@ -694,7 +699,8 @@ pub async fn summaries(app: &App, ids: &[i64]) -> Result<Vec<DesignSummary>> {
                     favorite: r.favorite,
                     file_count: r.file_count,
                     missing_count: r.missing_count,
-                    has_duplicates: r.has_duplicates,
+                    has_duplicates: r.duplicate_files > 0,
+                    duplicate_files: r.duplicate_files,
                     client_render,
                     types: serde_json::from_str(&r.types).unwrap_or_default(),
                     created_at: r.created_at,

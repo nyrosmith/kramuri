@@ -16,6 +16,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - The design page explains why its files form a design (for example "Project folder “Fox”, Automatic, library default"), so it is clear whether a single fix or a folder rule is the right correction.
 - The grouping options in the library settings show what each one does to an example folder and when it fits.
 - Files assigned by hand can be handed back to automatic grouping ("Back to automatic").
+- Design cards say how many files are duplicated ("2 files duplicated", "Complete copy") instead of just "Duplicate"; the filter is called "With duplicate files" and links to the duplicates page.
 - Missing files no longer count as duplicates; ignored duplicates are not flagged on the cards and in the `status:duplicate` filter.
 - An ignore pattern starting with `/` now applies only from the library root (as in `.gitignore`): `/old.svg` matches only the file in the root folder, no longer every `old.svg`.
 

@@ -83,6 +83,16 @@ async fn duplicates_overview_ignore_and_remove_copy() {
         .find(|d| d["id"] == json!(b))
         .unwrap();
     assert_eq!(copy["full_copy"], json!(false)); // shares one file per entry
+
+    // The card counts the design's duplicated files.
+    let found = app.get_json("/api/designs?q=status:duplikat").await;
+    let card = found["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["id"] == json!(b))
+        .unwrap();
+    assert_eq!(card["duplicate_files"], json!(2));
     assert_eq!(copy["folder"], json!("Downloads"));
 
     // Ignoring the laser file: gone from the open view and from the search filter.
