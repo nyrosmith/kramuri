@@ -1,11 +1,16 @@
 //! Folder browser for choosing a library root: lists subdirectories of a server path, so
-//! nobody has to type server paths blind. Only directory names are exposed, no files.
-//! Behind the normal authentication.
+//! nobody has to type server paths blind. Only directory names are exposed, no files –
+//! except programs in program mode (choosing a program for "Open with"), which is only
+//! for a browser on the server's machine. Behind the normal authentication.
 
 use std::path::{Path, PathBuf};
 
+use std::net::SocketAddr;
+
+use axum::Extension;
 use axum::Json;
-use axum::extract::{Query, State};
+use axum::extract::{ConnectInfo, Query, State};
+use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiError, ApiResult};
@@ -17,6 +22,9 @@ pub struct BrowseParams {
     pub path: Option<String>,
     #[serde(default)]
     pub hidden: bool,
+    /// Also list programs (executables, `.app` bundles), to choose one.
+    #[serde(default)]
+    pub programs: bool,
 }
 
 #[derive(Serialize)]
@@ -50,9 +58,57 @@ pub struct Listing {
     pub crumbs: Vec<Shortcut>,
     /// Files directly in this folder (shown so a folder without subfolders is clearly usable).
     pub files: usize,
+    /// Program mode: programs directly in this folder.
+    pub programs: Vec<Shortcut>,
 }
 
 const MAX_ENTRIES: usize = 2000;
+
+/// Where programs usually are: Program Files, /Applications, AppImage folders.
+fn program_shortcuts() -> Vec<Shortcut> {
+    let var = |k: &str| {
+        std::env::var_os(k)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let mut dirs: Vec<(String, PathBuf)> = Vec::new();
+    if cfg!(windows) {
+        for k in ["ProgramFiles", "ProgramFiles(x86)"] {
+            if let Some(p) = var(k) {
+                dirs.push((p.display().to_string(), p));
+            }
+        }
+        if let Some(l) = var("LOCALAPPDATA") {
+            dirs.push(("AppData\\Local\\Programs".into(), l.join("Programs")));
+        }
+    } else if cfg!(target_os = "macos") {
+        dirs.push(("/Applications".into(), "/Applications".into()));
+        if let Some(h) = var("HOME") {
+            dirs.push(("~/Applications".into(), h.join("Applications")));
+        }
+    } else {
+        if let Some(h) = var("HOME") {
+            for d in [
+                "Applications",
+                "AppImages",
+                "appImages",
+                "Downloads",
+                ".local/bin",
+            ] {
+                dirs.push((format!("~/{d}"), h.join(d)));
+            }
+        }
+        dirs.push(("/opt".into(), "/opt".into()));
+        dirs.push(("/usr/bin".into(), "/usr/bin".into()));
+    }
+    dirs.into_iter()
+        .filter(|(_, p)| p.is_dir())
+        .map(|(label, p)| Shortcut {
+            label,
+            path: p.display().to_string(),
+        })
+        .collect()
+}
 
 fn shortcuts() -> Vec<Shortcut> {
     let mut out = Vec::new();
@@ -136,9 +192,22 @@ fn crumbs(dir: &Path) -> Vec<Shortcut> {
 
 pub async fn browse(
     State(app): State<AppState>,
+    peer: Option<Extension<ConnectInfo<SocketAddr>>>,
+    headers: HeaderMap,
     Query(p): Query<BrowseParams>,
 ) -> ApiResult<Json<Listing>> {
-    let shortcuts = shortcuts();
+    let programs = p.programs;
+    if programs && !super::local::is_local(peer.as_ref().map(|e| &e.0), &headers) {
+        return Err(ApiError::Forbidden(
+            "only possible in a browser on the computer Kramuri runs on".into(),
+        ));
+    }
+    let mut shortcuts = shortcuts();
+    if programs {
+        let mut ps = program_shortcuts();
+        ps.append(&mut shortcuts);
+        shortcuts = ps;
+    }
     let requested = match p.path.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(s) => PathBuf::from(s),
         None => PathBuf::from(
@@ -164,14 +233,23 @@ pub async fn browse(
     };
     let hidden = p.hidden;
     let dir2 = dir.clone();
-    type Found = (Vec<(String, bool)>, bool, usize);
-    let (mut names, truncated, files) =
+    type Found = (Vec<(String, bool)>, bool, usize, Vec<String>);
+    let (mut names, truncated, files, mut program_names) =
         tokio::task::spawn_blocking(move || -> std::io::Result<Found> {
             let mut names = Vec::new();
+            let mut program_names = Vec::new();
             let mut truncated = false;
             let mut files = 0;
             for e in std::fs::read_dir(&dir2)? {
                 let Ok(e) = e else { continue };
+                if programs && crate::apps::is_program(&e.path()) {
+                    if let Some(n) = e.file_name().to_str()
+                        && (hidden || !n.starts_with('.'))
+                    {
+                        program_names.push(n.to_string());
+                    }
+                    continue;
+                }
                 // Follows symlinks: a linked NAS folder is a normal choice.
                 if !e.path().is_dir() {
                     files += 1;
@@ -197,12 +275,13 @@ pub async fn browse(
                     .unwrap_or(false);
                 names.push((name, has_children));
             }
-            Ok((names, truncated, files))
+            Ok((names, truncated, files, program_names))
         })
         .await
         .map_err(anyhow::Error::from)?
         .map_err(|_| ApiError::bad_request("folder cannot be read (permissions?)"))?;
     names.sort_by_key(|(n, _)| n.to_lowercase());
+    program_names.sort_by_key(|n| n.to_lowercase());
     let own: Vec<PathBuf> = app
         .own_dirs()
         .iter()
@@ -228,6 +307,13 @@ pub async fn browse(
         path: dir.display().to_string(),
         truncated,
         files,
+        programs: program_names
+            .into_iter()
+            .map(|n| Shortcut {
+                path: dir.join(&n).display().to_string(),
+                label: n,
+            })
+            .collect(),
         crumbs: crumbs(&dir),
     }))
 }

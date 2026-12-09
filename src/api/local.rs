@@ -38,6 +38,9 @@ pub struct OpenReq {
     /// Show in the file manager instead of opening.
     #[serde(default)]
     pub reveal: bool,
+    /// Open in this added program instead of the default one.
+    #[serde(default)]
+    pub program: Option<String>,
 }
 
 fn file_uri(p: &FsPath) -> String {
@@ -121,8 +124,23 @@ pub async fn open_file(
             .bind(id)
             .fetch_one(&app.db)
             .await?;
+    // Program first: it must exist and open this type (some run macros handed to them).
+    let launcher = match req.program.as_deref().filter(|_| !req.reveal) {
+        Some(id) => {
+            let settings = crate::apps::settings(&app.db).await?;
+            let program = settings.program(id).ok_or(ApiError::NotFound)?.clone();
+            if !program.extensions.contains(&crate::apps::extension(&rel)) {
+                return Err(ApiError::bad_request(format!(
+                    "{} does not open this file type",
+                    program.name
+                )));
+            }
+            Some(program)
+        }
+        None => None,
+    };
     // Never start programs: unknown types could be executables or shortcuts.
-    if !req.reveal && matches!(file_type.as_str(), "unknown" | "zip") {
+    if !req.reveal && launcher.is_none() && matches!(file_type.as_str(), "unknown" | "zip") {
         return Err(ApiError::bad_request(
             "this file type cannot be opened from Kramuri; show it in the folder instead",
         ));
@@ -135,10 +153,13 @@ pub async fn open_file(
     let real: PathBuf =
         library::ensure_inside(&lib.root(), &path).map_err(|_| ApiError::NotFound)?;
     let reveal = req.reveal;
-    tokio::task::spawn_blocking(move || launch(&real, reveal))
-        .await
-        .map_err(anyhow::Error::from)?
-        .map_err(|e| ApiError::Internal(anyhow::anyhow!("starting the program: {e}")))?;
+    tokio::task::spawn_blocking(move || match launcher {
+        Some(l) => crate::apps::launch(&l, &real).map_err(|e| e.to_string()),
+        None => launch(&real, reveal).map_err(|e| e.to_string()),
+    })
+    .await
+    .map_err(anyhow::Error::from)?
+    .map_err(|e| ApiError::Conflict(format!("starting the program: {e}")))?;
     tracing::info!("{} {}", if reveal { "revealed" } else { "opened" }, rel);
     Ok(Json(json!({})))
 }

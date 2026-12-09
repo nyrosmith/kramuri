@@ -14,7 +14,16 @@ import { isValidTokenValue, resolveTokens, validateTheme } from '../theme/loader
 import { parseColor, toHex } from '../theme/color';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderPicker } from '../components/FolderPicker';
-import type { ApiToken, Storage, StorageFolder, UpdateStatus } from '../api/types';
+import type {
+  ApiToken,
+  Program,
+  ProgramPreset,
+  ProgramSettings,
+  ProgramSuggestion,
+  Storage,
+  StorageFolder,
+  UpdateStatus,
+} from '../api/types';
 import { UpdateDialog } from '../components/UpdateDialog';
 
 const SWATCH_TOKENS: TokenName[] = [
@@ -802,6 +811,226 @@ function UpdatesSection() {
   );
 }
 
+interface ProgramDraft {
+  programs: Program[];
+  links: Record<string, boolean>;
+}
+
+function baseName(path: string) {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+/** A new program from a chosen file: name and file types from a known program. */
+function programFromPath(path: string, presets: ProgramPreset[]): Program {
+  const file = baseName(path);
+  const norm = file.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const preset = presets.find((p) => norm.includes(p.key));
+  return {
+    id: '',
+    name: preset?.name ?? file.replace(/\.(exe|app|appimage)$/i, ''),
+    path,
+    args: [],
+    extensions: preset?.extensions ?? [],
+    preset: preset?.id ?? null,
+  };
+}
+
+/** Programs for "Open with": added by the user, known ones suggested. */
+function ExternalPrograms() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const settings = useQuery({
+    queryKey: ['programs', 'settings'],
+    queryFn: () => api.get<ProgramSettings>('/programs/settings'),
+  });
+  const editable = settings.data?.editable === true;
+  const suggestions = useQuery({
+    queryKey: ['programs', 'suggestions'],
+    queryFn: () => api.get<ProgramSuggestion[]>('/programs/suggestions'),
+    enabled: editable,
+  });
+  const [draft, setDraft] = useState<ProgramDraft | null>(null);
+  // Index of the program whose path is being chosen; -1 = a new program.
+  const [picking, setPicking] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const data = settings.data;
+  if (!data) return null;
+  const current: ProgramDraft = draft ?? {
+    programs: data.programs,
+    links: Object.fromEntries(data.links.map((l) => [l.id, l.enabled])),
+  };
+  const update = (next: ProgramDraft) => {
+    setSaved(false);
+    setDraft(next);
+  };
+  const setProgram = (i: number, v: Partial<Program>) =>
+    update({
+      ...current,
+      programs: current.programs.map((p, j) => (j === i ? { ...p, ...v } : p)),
+    });
+  const added = new Set(current.programs.map((p) => p.preset ?? p.path));
+  const open = (suggestions.data ?? []).filter((x) => !added.has(x.preset) && !added.has(x.path));
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      qc.setQueryData(
+        ['programs', 'settings'],
+        await api.put<ProgramSettings>('/programs/settings', current),
+      );
+      qc.invalidateQueries({ queryKey: ['programs'] });
+      setDraft(null);
+      setSaved(true);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className={s.section}>
+      <h2 className={s.sectionTitle}>{t('programs.section')}</h2>
+      <p className={ui.hint}>{t('programs.hint')}</p>
+      {!editable && <p className={ui.muted}>{t('programs.readOnly')}</p>}
+      {current.programs.length === 0 && <p className={ui.muted}>{t('programs.empty')}</p>}
+      <ul className={s.apps}>
+        {current.programs.map((p, i) => (
+          <li key={p.id || `new-${i}`} className={s.app}>
+            <div className={ui.row}>
+              <input
+                className={`${ui.input} ${s.appName}`}
+                value={p.name}
+                disabled={!editable}
+                aria-label={t('programs.name')}
+                onChange={(e) => setProgram(i, { name: e.target.value })}
+              />
+              {editable && (
+                <Button
+                  small
+                  variant="ghost"
+                  icon="trash"
+                  onClick={() =>
+                    update({ ...current, programs: current.programs.filter((_, j) => j !== i) })
+                  }
+                >
+                  {t('programs.remove')}
+                </Button>
+              )}
+            </div>
+            <div className={ui.row}>
+              <code className={s.path}>{[p.path, ...p.args].join(' ')}</code>
+              {editable && (
+                <Button small icon="folder" onClick={() => setPicking(i)}>
+                  {t('programs.change')}
+                </Button>
+              )}
+            </div>
+            <input
+              className={`${ui.input} ${s.appExtensions}`}
+              value={p.extensions.join(', ')}
+              disabled={!editable}
+              placeholder={t('programs.extensions')}
+              aria-label={`${p.name}: ${t('programs.extensions')}`}
+              spellCheck={false}
+              onChange={(e) =>
+                setProgram(i, { extensions: e.target.value.split(',').map((x) => x.trim()) })
+              }
+            />
+          </li>
+        ))}
+      </ul>
+      {editable && (
+        <div className={ui.row}>
+          <Button icon="plus" onClick={() => setPicking(-1)}>
+            {t('programs.add')}
+          </Button>
+        </div>
+      )}
+      {editable && open.length > 0 && (
+        <div className={s.app}>
+          <span className={ui.hint}>{t('programs.found')}</span>
+          <ul className={s.apps}>
+            {open.map((x) => (
+              <li key={x.path} className={ui.row}>
+                <strong>{x.name}</strong>
+                <code className={s.path}>{[x.path, ...x.args].join(' ')}</code>
+                <Button
+                  small
+                  icon="plus"
+                  onClick={() =>
+                    update({
+                      ...current,
+                      programs: [
+                        ...current.programs,
+                        {
+                          id: '',
+                          name: x.name,
+                          path: x.path,
+                          args: x.args,
+                          extensions: x.extensions,
+                          preset: x.preset,
+                        },
+                      ],
+                    })
+                  }
+                >
+                  {t('programs.take')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <h3 className={s.subTitle}>{t('programs.links')}</h3>
+      <p className={ui.hint}>{t('programs.linksHint')}</p>
+      {data.links.map((l) => (
+        <label key={l.id} className={ui.hint}>
+          <input
+            type="checkbox"
+            disabled={!editable}
+            checked={current.links[l.id] ?? true}
+            onChange={(e) =>
+              update({ ...current, links: { ...current.links, [l.id]: e.target.checked } })
+            }
+          />{' '}
+          {t('programs.linkItem', { name: l.name, types: l.extensions.join(', ') })}
+        </label>
+      ))}
+      {editable && (
+        <div className={ui.row}>
+          <Button variant="primary" disabled={busy || !draft} onClick={save}>
+            {t('common.save')}
+          </Button>
+          {saved && <span className={ui.muted}>{t('programs.saved')}</span>}
+        </div>
+      )}
+      <ErrorBox error={error} />
+      {picking !== null && (
+        <FolderPicker
+          mode="program"
+          initial={
+            picking >= 0 ? current.programs[picking]?.path.replace(/[\\/][^\\/]*$/, '') : undefined
+          }
+          onClose={() => setPicking(null)}
+          onPick={(path) => {
+            if (picking >= 0) {
+              setProgram(picking, { path, args: [] });
+            } else {
+              update({
+                ...current,
+                programs: [...current.programs, programFromPath(path, data.presets)],
+              });
+            }
+            setPicking(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
 function About() {
   const { t } = useI18n();
   const info = useInfo();
@@ -832,6 +1061,7 @@ export function SettingsPage() {
       <StorageSection />
       <BackupSection />
       <Maintenance />
+      <ExternalPrograms />
       <UpdatesSection />
       <About />
     </div>

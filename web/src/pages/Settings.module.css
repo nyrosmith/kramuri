@@ -153,3 +153,34 @@
 .tokenRow {
   align-items: center;
 }
+
+.apps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.appName {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.appExtensions {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+.subTitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-md);
+}

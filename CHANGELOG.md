@@ -2,6 +2,11 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- "Open with" in the file list. Settings → External programs: add a program by choosing its file (.exe, Mac app, program or AppImage); for LightBurn, FreeCAD, Inkscape, OrcaSlicer, Bambu Studio and PrusaSlicer name and file types are filled in, and Kramuri suggests the ones it finds. In a browser on the computer Kramuri runs on, Kramuri starts the program with the file. From another computer, OrcaSlicer and Bambu Studio (3MF only) open the file through their own link.
+
 ## [1.1.0] – 2026-12-09
 
 ### Added

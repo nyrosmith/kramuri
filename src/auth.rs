@@ -190,7 +190,7 @@ fn is_public(method: &Method, path: &str) -> bool {
     matches!(
         (method, path),
         (&Method::GET, "/info") | (&Method::GET, "/session") | (&Method::POST, "/login")
-    )
+    ) || (method == Method::GET && path.starts_with("/fetch/")) // the ticket is the credential
 }
 
 /// Middleware for `/api`: CSRF check for mutating requests, authentication, and issuing
