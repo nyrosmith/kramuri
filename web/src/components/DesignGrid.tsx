@@ -100,8 +100,14 @@ export function DesignCard({
             <span className={s.badge}>{t('card.missing')}</span>
           ) : d.missing_count > 0 ? (
             <span className={s.badge}>{t('card.missingSome', { count: d.missing_count })}</span>
-          ) : d.has_duplicates ? (
-            <span className={s.badge}>{t('card.duplicates')}</span>
+          ) : d.duplicate_files > 0 ? (
+            <span className={s.badge}>
+              {d.duplicate_files >= d.file_count
+                ? t('card.fullCopy')
+                : d.duplicate_files === 1
+                  ? t('card.duplicateFile')
+                  : t('card.duplicateFiles', { count: d.duplicate_files })}
+            </span>
           ) : null}
         </div>
       </div>

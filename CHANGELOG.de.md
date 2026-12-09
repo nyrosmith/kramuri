@@ -16,5 +16,6 @@ Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutsche
 - Die Design-Seite erklärt, warum ihre Dateien ein Design bilden (z. B. „Projektordner „Fuchs“ · Automatisch, Library-Standard“) – so ist klar, ob eine Einzelkorrektur oder eine Ordner-Regel passt.
 - Die Gruppierungs-Optionen in den Library-Einstellungen zeigen an einem Beispielordner, was sie bewirken und wann sie passen.
 - Von Hand zugeordnete Dateien lassen sich wieder der automatischen Gruppierung übergeben („Wieder automatisch“).
+- Design-Karten zeigen, wie viele Dateien doppelt sind („2 Dateien doppelt“, „Vollständige Kopie“) statt nur „Duplikat“; der Filter heißt „Mit doppelten Dateien“ und verlinkt auf die Duplikate-Seite.
 - Fehlende Dateien zählen nicht mehr als Duplikat; ignorierte Duplikate werden auf den Karten und im Filter `status:duplikat` nicht mehr markiert.
 - Ein Ignore-Muster, das mit `/` beginnt, gilt jetzt nur ab dem Library-Ordner (wie in `.gitignore`): `/alt.svg` trifft nur die Datei im obersten Ordner, nicht mehr jede `alt.svg`.

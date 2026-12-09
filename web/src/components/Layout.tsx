@@ -17,6 +17,7 @@ function NavItem({
   label,
   count,
   active,
+  title,
 }: {
   to: string;
   icon?: IconName;
@@ -24,12 +25,14 @@ function NavItem({
   label: string;
   count?: number;
   active?: boolean;
+  title?: string;
 }) {
   return (
     <NavLink
       to={to}
       className={({ isActive }) => `${s.link} ${(active ?? isActive) ? s.active : ''}`}
       end
+      title={title}
     >
       {icon && <Icon name={icon} />}
       {swatch && <span className={s.swatch} style={{ '--swatch': swatch } as CSSProperties} />}
@@ -88,6 +91,7 @@ export function Layout() {
               to="/duplicates"
               icon="copy"
               label={t('nav.duplicates')}
+              title={t('nav.duplicatesHint')}
               count={catalog.data?.duplicate_groups}
             />
           )}

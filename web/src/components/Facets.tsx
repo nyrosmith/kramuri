@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import type { ReactNode } from 'react';
 import s from './Facets.module.css';
 import { Icon } from './Icon';
@@ -260,6 +261,11 @@ export function FacetPanel({
       {flags.length > 0 && (
         <Group title={t('facets.status')} selected={flagsSelected}>
           <div className={s.items}>{flags}</div>
+          {facets.duplicates > 0 && (
+            <Link to="/duplicates" className={s.more}>
+              {t('facets.manageDuplicates')} →
+            </Link>
+          )}
         </Group>
       )}
     </div>

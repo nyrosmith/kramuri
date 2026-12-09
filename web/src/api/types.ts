@@ -33,6 +33,8 @@ export interface DesignSummary {
   file_count: number;
   missing_count: number;
   has_duplicates: boolean;
+  /** Present files whose content is also in another design. */
+  duplicate_files: number;
   client_render: { file_id: number; file_type: string } | null;
   types: string[];
   created_at: number;
