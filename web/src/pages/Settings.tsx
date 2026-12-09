@@ -856,6 +856,14 @@ function ExternalPrograms() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const data = settings.data;
+  const scrollTarget = useRef<HTMLElement>(null);
+  const loaded = !!data;
+  // Linkable as `/settings#programs`; the section appears once loaded.
+  useEffect(() => {
+    if (loaded && window.location.hash === '#programs') {
+      scrollTarget.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [loaded]);
   if (!data) return null;
   const current: ProgramDraft = draft ?? {
     programs: data.programs,
@@ -890,14 +898,14 @@ function ExternalPrograms() {
     }
   };
   return (
-    <section className={s.section}>
+    <section id="programs" ref={scrollTarget} className={s.section}>
       <h2 className={s.sectionTitle}>{t('programs.section')}</h2>
       <p className={ui.hint}>{t('programs.hint')}</p>
       {!editable && <p className={ui.muted}>{t('programs.readOnly')}</p>}
       {current.programs.length === 0 && <p className={ui.muted}>{t('programs.empty')}</p>}
       <ul className={s.apps}>
         {current.programs.map((p, i) => (
-          <li key={p.id || `new-${i}`} className={s.app}>
+          <li key={p.id || `new-${i}`} className={`${s.app} ${s.appCard}`}>
             <div className={ui.row}>
               <input
                 className={`${ui.input} ${s.appName}`}
@@ -927,6 +935,7 @@ function ExternalPrograms() {
                 </Button>
               )}
             </div>
+            <span className={ui.hint}>{t('programs.extensions')}</span>
             <input
               className={`${ui.input} ${s.appExtensions}`}
               value={p.extensions.join(', ')}

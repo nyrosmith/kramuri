@@ -13,7 +13,10 @@
 - **Search:** full text over names, tags, file names and folder paths with prefix and substring matching (`fuchs` finds `Weihnachtsfuchs_v2.svg`), typo tolerance, "did you mean", facets and a filter syntax: `kat:laser tag:holz -tag:test fav:ja fuchs`.
 - **Organisation:** tags (also for multiple designs at once, rename, merge, optional tags from folder names), favourites, collections with custom order, rename and move files.
 - **Upload and export:** single and multiple upload, ZIP import as a design, download of single files and whole designs as ZIP, export of the [DesignManifest](manifest.md).
-- **Open locally:** "Open" and "Show in folder" for each file when the browser runs on the same machine as Kramuri.
+- **Open locally:** "Open" (default program) and "Show in folder" for each file when the browser runs on the same machine as Kramuri.
+- **Open with:** hand a file to a specific program from the file list. Add the programs under Settings → External programs by choosing the program file – the `.exe` on Windows, the app on a Mac, the program or AppImage on Linux (AppImages need to be executable: `chmod +x`). For LightBurn, FreeCAD, Inkscape, OrcaSlicer, Bambu Studio and PrusaSlicer the name and file types are filled in, and Kramuri suggests the ones it finds (menu entries, AppImages in the usual folders, Program Files, `/Applications`); it never starts a program you have not added. The menu only lists programs that open the file's type; edit the list of file types per program if needed. Kramuri can start programs only when the browser runs on the computer Kramuri runs on, and only there can the list be changed. From another computer, OrcaSlicer (STL, 3MF, OBJ, STEP, AMF) and Bambu Studio (3MF only) still work: they fetch the file through their own link (switchable in the same section).
+
+  ![Settings: external programs](screenshots/programs.png)
 - **Backup:** manual and scheduled backups of the database, download of backups ([details](backup.md)).
 - **Theming:** all colours, spacing and fonts as design tokens, theme files, editor with live preview, custom CSS ([docs](theming.md)).
 - **API for external tools:** token-based import endpoint ([details](api.md)).

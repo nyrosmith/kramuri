@@ -169,6 +169,13 @@
   gap: var(--space-1);
 }
 
+.appCard {
+  padding: var(--space-3);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
 .appName {
   flex: 1;
   min-width: 0;
