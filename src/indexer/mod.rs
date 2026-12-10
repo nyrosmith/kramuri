@@ -226,6 +226,15 @@ impl Indexer {
         self.visible.lock().unwrap().clone()
     }
 
+    /// Whether the filesystem watcher covers this library (diagnostics, tests).
+    pub fn is_watched(&self, lib_id: i64) -> bool {
+        self.watcher
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|w| w.roots.contains_key(&lib_id))
+    }
+
     pub fn count_hashed(&self) {
         self.hashed.fetch_add(1, Ordering::Relaxed);
     }
