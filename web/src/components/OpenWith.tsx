@@ -1,8 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import s from './OpenWith.module.css';
-import { Button } from './ui';
-import { useI18n } from '../i18n';
 import { api } from '../api/client';
 import type { ProgramMenuEntry } from '../api/types';
 
@@ -21,41 +17,12 @@ function extension(name: string) {
 
 const isMac = () => /Mac/.test(navigator.platform || navigator.userAgent);
 
-/** "Open with" menu for one file: programs that open its type. */
-export function OpenWith({
-  fileId,
-  fileName,
-  onError,
-}: {
-  fileId: number;
-  fileName: string;
-  onError: (e: unknown) => void;
-}) {
-  const { t } = useI18n();
+/** Programs from "External programs" that open this file, and how to start one. */
+export function useOpenWith(fileId: number, fileName: string, onError: (e: unknown) => void) {
   const apps = usePrograms();
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (
-        e instanceof KeyboardEvent ? e.key === 'Escape' : !root.current?.contains(e.target as Node)
-      )
-        setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', close);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', close);
-    };
-  }, [open]);
   const ext = extension(fileName);
   const matching = (apps.data ?? []).filter((a) => a.extensions.includes(ext));
-  if (matching.length === 0) return null;
-
   const run = async (a: ProgramMenuEntry) => {
-    setOpen(false);
     onError(null);
     try {
       if (a.method === 'launch') {
@@ -70,30 +37,5 @@ export function OpenWith({
       onError(e);
     }
   };
-
-  return (
-    <div className={s.root} ref={root}>
-      <Button
-        small
-        icon="external"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {t('openWith.button')}
-      </Button>
-      {open && (
-        <ul className={s.menu} role="menu">
-          {matching.map((a) => (
-            <li key={a.id} role="none">
-              <button type="button" role="menuitem" className={s.item} onClick={() => run(a)}>
-                {a.name}
-                {a.method === 'link' && <span className={s.hint}>{t('openWith.viaLink')}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+  return { matching, run };
 }
