@@ -43,6 +43,9 @@
 .stageMain {
   position: relative;
   aspect-ratio: 4 / 3;
+
+  /* Keeps the file list within reach on laptop screens. */
+  max-height: 50vh;
   border-radius: var(--radius-lg);
   border: var(--size-border) solid var(--color-border);
   overflow: hidden;
@@ -196,7 +199,42 @@
 }
 
 .panelTitle {
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Description, tags and collections share one panel, separated by a line. */
+.panelPart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.panelPart + .panelPart {
+  padding-top: var(--space-3);
+  border-top: var(--size-border) solid var(--color-border);
+}
+
+.addLink {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.addLink:hover {
+  text-decoration: underline;
+}
+
+.collection {
+  font-size: var(--font-size-sm);
 }
 
 .text {

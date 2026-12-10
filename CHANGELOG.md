@@ -9,6 +9,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ### Changed
 - The duplicates page has two sections: "Fully duplicated designs" (every file also exists elsewhere, so the whole design can go without losing content; "Remove design") and "Identical files in different designs" (designs that share some files but also have their own). A file now appears in only one of them.
+- Design page: each file has one main button ("Open in OrcaSlicer", "Open" or "Download"), the other actions moved into a "⋯" menu, and the path is shown relative to its library. Description, tags and collections share one compact panel with "Add …" links, the gallery is lower, and "Export manifest" is in the "⋯" menu at the top, so the file list starts higher up.
 
 ## [1.1.0] – 2026-12-09
 
