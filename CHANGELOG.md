@@ -8,7 +8,11 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - "Open with" in the file list. Settings → External programs: add a program by choosing its file (.exe, Mac app, program or AppImage); for LightBurn, FreeCAD, Inkscape, OrcaSlicer, Bambu Studio and PrusaSlicer name and file types are filled in, and Kramuri suggests the ones it finds. In a browser on the computer Kramuri runs on, Kramuri starts the program with the file. From another computer, OrcaSlicer and Bambu Studio (3MF only) open the file through their own link.
 
 ### Changed
-- The duplicates page has two sections: "Fully duplicated designs" (every file also exists elsewhere, so the whole design can go without losing content; "Remove design") and "Identical files in different designs" (designs that share some files but also have their own). A file now appears in only one of them.
+- The duplicates page has two sections: "Fully duplicated designs" (every file also exists elsewhere, so the whole design can go without losing content) and "Identical files in different designs" (designs that share some files but also have their own). A file now appears in only one of them.
+- Duplicates: copies in your own folders are "hidden in Kramuri" instead of "removed" (the files stay on disk; the dialog has "Show in folder"); copies in the Kramuri storage are "deleted".
+- The search field no longer shows filter syntax as its placeholder; the filters are explained behind the question mark next to it, and an empty result says what is searched.
+- Empty favorites and tags pages say how to fill them.
+- The "Not right?" link on the design page is visible again, and disabled buttons are grey instead of faded orange.
 
 ## [1.1.0] – 2026-12-09
 

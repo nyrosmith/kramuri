@@ -12,13 +12,17 @@ export const de = {
   'nav.noPassword': 'Kein Passwort gesetzt – jeder im Netzwerk hat Zugriff.',
   'nav.logout': 'Abmelden',
 
-  'search.placeholder': 'Suchen … z. B. kat:laser tag:holz fuchs',
+  'search.placeholder': 'Designs, Dateien und Tags durchsuchen …',
   'search.help':
     'Filter: kat:, tag:, typ:, lib:, col:, fav:ja, ordner:, status:fehlend, status:duplikat, Minus zum Ausschließen',
   'search.didYouMean': 'Meintest du',
   'search.results': '{count} Designs',
   'search.result': '1 Design',
   'search.noResults': 'Keine Designs gefunden.',
+  'search.noResultsHint':
+    'Gesucht wird in Design- und Dateinamen, Tags und Ordnerpfaden, auch mit Tippfehlern. Filter über das Fragezeichen neben dem Suchfeld.',
+  'search.helpToggle': 'Suchfilter anzeigen',
+  'fav.empty': 'Noch keine Favoriten. Klick auf den Stern bei einem Design, um es hier zu sammeln.',
   'search.clear': 'Filter zurücksetzen',
   'search.sort': 'Sortierung',
   'sort.relevance': 'Relevanz',
@@ -422,7 +426,7 @@ export const de = {
   'dupes.open': 'Offen',
   'dupes.ignored': 'Ignoriert',
   'dupes.hint':
-    'Zusammenführen, wenn es dasselbe Projekt ist. Entfernen, wenn eine Kopie überflüssig ist. Ignorieren, wenn die Kopie gewollt ist – taucht der Inhalt in einem weiteren Design auf, erscheint er wieder.',
+    'Zusammenführen, wenn es dasselbe Projekt ist. Ausblenden, wenn eine Kopie überflüssig ist – Kopien in deinen Ordnern blendet Kramuri nur aus, löschen musst du sie selbst; im Kramuri-Speicher werden sie gelöscht. Ignorieren, wenn die Kopie gewollt ist – taucht der Inhalt in einem weiteren Design auf, erscheint er wieder.',
   'dupes.onlyDesign': 'Nur mit „{name}“',
   'dupes.showAll': 'Alle Duplikate zeigen',
   'dupes.empty': 'Keine Duplikate.',
@@ -435,13 +439,15 @@ export const de = {
   'dupes.fullCopy': 'Komplett doppelt',
   'dupes.copiesTitle': 'Komplett doppelte Designs',
   'dupes.copiesHint':
-    'Jede Datei dieser Designs gibt es auch in anderen Designs. Entfernst du das Design, geht kein Inhalt verloren.',
+    'Jede Datei dieser Designs gibt es auch in anderen Designs. Blendest du das Design aus oder löschst es, geht kein Inhalt verloren.',
   'dupes.sharedTitle': 'Gleiche Dateien in verschiedenen Designs',
   'dupes.sharedHint':
     'Diese Designs teilen einzelne Dateien, haben aber auch eigene. Gleich heißt: exakt derselbe Inhalt, egal wie die Datei heißt.',
   'dupes.copyHeadline': 'Alles aus „{name}“ gibt es auch woanders',
-  'dupes.removeDesignAction': 'Design entfernen',
-  'dupes.removeDesignTitle': 'Design „{name}“ entfernen?',
+  'dupes.removeDesignAction': 'Design löschen',
+  'dupes.removeDesignTitle': 'Design „{name}“ löschen?',
+  'dupes.hideDesign': 'Design ausblenden',
+  'dupes.hideDesignTitle': 'Design „{name}“ in Kramuri ausblenden?',
   'dupes.moreCopies': '{count} weitere werden nach dem Aufräumen angezeigt.',
   'dupes.files': '{count} Dateien',
   'dupes.filesOne': '1 Datei',
@@ -452,8 +458,10 @@ export const de = {
     'Alle Dateien der anderen Designs kommen in das gewählte, auch die nicht doppelten. Tags, Favoriten und Collections werden übernommen.',
   'dupes.ignore': 'Ignorieren',
   'dupes.unignore': 'Nicht mehr ignorieren',
-  'dupes.remove': 'Kopie entfernen',
-  'dupes.removeTitle': 'Kopie in „{name}“ entfernen?',
+  'dupes.remove': 'Kopie löschen',
+  'dupes.removeTitle': 'Kopie in „{name}“ löschen?',
+  'dupes.hide': 'In Kramuri ausblenden',
+  'dupes.hideTitle': 'Kopie in „{name}“ in Kramuri ausblenden?',
   'dupes.removeExternal':
     'Kramuri nimmt {count} Dateien aus dem Index und trägt sie in der Library „{library}“ als Ausnahme ein. Auf der Festplatte bleiben sie – löschen musst du sie selbst. Rückgängig: Ausnahme in den Library-Einstellungen entfernen.',
   'dupes.removeExternalOne':
@@ -566,7 +574,8 @@ export const de = {
   'tags.renameTo': 'Neuer Name',
   'tags.mergeInto': 'Zusammenführen in',
   'tags.count': '{count} Designs',
-  'tags.empty': 'Noch keine Tags.',
+  'tags.empty':
+    'Noch keine Tags. Tags vergibst du auf der Seite eines Designs oder für mehrere ausgewählte Designs in der Übersicht.',
 
   'col.title': 'Collections',
   'col.new': 'Neue Collection',
