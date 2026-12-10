@@ -534,22 +534,33 @@ async fn real_watcher_applies_folder_rename_without_hashing() {
     app.scan(lib).await;
     app.hash_all().await;
     let fid = app.file_id("alt/teil7.svg").await;
+    // Marks the startup scan: it sets last_scan_at again when it is done.
+    sqlx::query("UPDATE library SET last_scan_at = 0 WHERE id = ?")
+        .bind(lib)
+        .execute(&app.state.db)
+        .await
+        .unwrap();
     kramuri::indexer::spawn(app.state.clone());
-    // Let the startup scan and watcher registration settle.
+    // Wait for the startup scan to finish and the watcher to cover the library: a rename
+    // while that scan walks the folder is seen by the scan as new files plus missing
+    // ones, which are then hashed (correct, but not what this test checks).
     let wait_until = |secs: u64| std::time::Instant::now() + std::time::Duration::from_secs(secs);
-    let deadline = wait_until(10);
+    let deadline = wait_until(20);
+    let mut settled = false;
     while std::time::Instant::now() < deadline {
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-        let phase: String = sqlx::query_scalar("SELECT init_phase FROM library WHERE id = ?")
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        let last: i64 = sqlx::query_scalar("SELECT last_scan_at FROM library WHERE id = ?")
             .bind(lib)
             .fetch_one(&app.state.db)
             .await
             .unwrap();
-        if phase != "registered" && phase != "inventory" {
+        let p = app.state.indexer.progress(lib);
+        if last > 0 && !p.running && !p.walking && !p.queued && app.state.indexer.is_watched(lib) {
+            settled = true;
             break;
         }
     }
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(settled, "startup scan and watcher did not settle");
     let hashed = app.state.indexer.hashed_count();
 
     std::fs::rename(root.join("alt"), root.join("neu")).unwrap();
