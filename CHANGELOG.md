@@ -13,6 +13,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - The search field no longer shows filter syntax as its placeholder; the filters are explained behind the question mark next to it, and an empty result says what is searched.
 - Empty favorites and tags pages say how to fill them.
 - The "Not right?" link on the design page is visible again, and disabled buttons are grey instead of faded orange.
+- Design page: each file has one main button ("Open in OrcaSlicer", "Open" or "Download"), the other actions moved into a "⋯" menu, and the path is shown relative to its library. Description, tags and collections share one compact panel with "Add …" links, the gallery is lower, and "Export manifest" is in the "⋯" menu at the top, so the file list starts higher up.
 
 ## [1.1.0] – 2026-12-09
 

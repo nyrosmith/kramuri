@@ -33,7 +33,15 @@
   font: inherit;
   font-size: var(--font-size-sm);
   text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.label {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .item:hover,

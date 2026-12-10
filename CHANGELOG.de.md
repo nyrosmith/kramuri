@@ -13,6 +13,7 @@ Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutsche
 - Das Suchfeld zeigt keine Filter-Syntax mehr als Platzhalter; die Filter erklärt das Fragezeichen daneben, und eine leere Trefferliste sagt, wo gesucht wird.
 - Leere Favoriten- und Tag-Seiten erklären, wie man sie füllt.
 - Der Link „Nicht richtig?“ auf der Design-Seite ist wieder sichtbar, deaktivierte Knöpfe sind grau statt blass orange.
+- Design-Seite: jede Datei hat einen Hauptknopf („In OrcaSlicer öffnen“, „Öffnen“ oder „Herunterladen“), die übrigen Aktionen liegen im „⋯“-Menü, und der Pfad steht relativ zur Library. Beschreibung, Tags und Collections teilen sich ein kompaktes Feld mit „hinzufügen“-Links, die Galerie ist niedriger und „Manifest exportieren“ liegt im „⋯“-Menü oben – die Dateiliste beginnt dadurch weiter oben.
 
 ## [1.1.0] – 2026-12-09
 

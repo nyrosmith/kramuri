@@ -19,10 +19,12 @@ import { useDesign, useInfo, useInvalidateDesigns } from '../lib/hooks';
 import { metaRows } from '../lib/meta';
 import { IMAGE_ACCEPT, isImage, uploadFiles } from '../lib/upload';
 import { Icon } from '../components/Icon';
-import { OpenWith } from '../components/OpenWith';
+import { useOpenWith } from '../components/OpenWith';
+import { Menu } from '../components/Menu';
+import type { MenuItem } from '../components/Menu';
 import { acknowledgeProblems, explainProblem } from '../lib/problems';
 import { api } from '../api/client';
-import type { DesignDetail, FileInfo } from '../api/types';
+import type { DesignDetail, FileInfo, ProgramMenuEntry } from '../api/types';
 
 /** Types the server serves inline (`/api/files/{id}/view`, see `VIEWABLE_TYPES` in files.rs). */
 const VIEWABLE_TYPES = ['pdf'];
@@ -34,25 +36,22 @@ const formOf = (d: DesignDetail) => ({
   license: d.license,
 });
 
-/** Title, description, source and license; one edit mode for all of them. */
-function MetaForm({
-  d,
-  editing,
-  setEditing,
-  onSaved,
-}: {
-  d: DesignDetail;
-  editing: boolean;
-  setEditing: (v: boolean) => void;
-  onSaved: () => void;
-}) {
+/** Description, source and license (read view); "Edit" in the header edits them with the name. */
+function MetaInfo({ d, onEdit }: { d: DesignDetail; onEdit: () => void }) {
   const { t } = useI18n();
-  if (editing) return <MetaEdit d={d} close={() => setEditing(false)} onSaved={onSaved} />;
-
-  const empty = !d.description && !d.source && !d.license;
+  if (!d.description && !d.source && !d.license) {
+    return (
+      <div className={s.panelPart}>
+        <button type="button" className={s.addLink} onClick={onEdit}>
+          <Icon name="plus" size="0.9em" />
+          {t('detail.addDescription')}
+        </button>
+      </div>
+    );
+  }
   const isUrl = /^https?:\/\//i.test(d.source);
   return (
-    <section className={s.panel}>
+    <div className={s.panelPart}>
       <h2 className={s.panelTitle}>{t('detail.description')}</h2>
       {d.description && <p className={s.text}>{d.description}</p>}
       {(d.source || d.license) && (
@@ -79,8 +78,7 @@ function MetaForm({
           )}
         </dl>
       )}
-      {empty && <p className={ui.muted}>{t('common.none')}</p>}
-    </section>
+    </div>
   );
 }
 
@@ -376,13 +374,13 @@ function GalleryControls({
 }
 
 /** Original location; click selects it, the button copies it (clipboard needs HTTPS/localhost). */
-function FilePath({ path }: { path: string }) {
+function FilePath({ path, shown }: { path: string; shown: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard;
   return (
     <div className={s.filePath}>
-      <code title={t('detail.location')}>{path}</code>
+      <code title={path}>{shown}</code>
       {canCopy && (
         <Button
           small
@@ -399,6 +397,141 @@ function FilePath({ path }: { path: string }) {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * One visible main action per file, everything else in the "⋯" menu. The main action is
+ * what usually comes next: relink a missing file, open it in the one matching program,
+ * open it with the system default (browser on the Kramuri computer), else download it.
+ */
+function FileActions({
+  f,
+  localActions,
+  programs,
+  runProgram,
+  openFile,
+  canSetCover,
+  setCover,
+  onChanged,
+  onDelete,
+  onRelink,
+}: {
+  f: FileInfo;
+  localActions: boolean;
+  programs: ProgramMenuEntry[];
+  runProgram: (p: ProgramMenuEntry) => void;
+  openFile: (reveal: boolean) => void;
+  canSetCover: boolean;
+  setCover: () => void;
+  onChanged: () => void;
+  onDelete: (f: FileInfo) => void;
+  onRelink: (f: FileInfo) => void;
+}) {
+  const { t } = useI18n();
+  const usable = f.downloadable && f.status !== 'missing';
+  const canOpen = localActions && usable && !['unknown', 'zip'].includes(f.file_type);
+  const download = `/api/files/${f.id}/download`;
+  const program = usable && programs.length === 1 ? programs[0] : null;
+  const main: 'relink' | 'program' | 'open' | 'download' | null =
+    f.status === 'missing'
+      ? 'relink'
+      : program
+        ? 'program'
+        : canOpen
+          ? 'open'
+          : f.downloadable
+            ? 'download'
+            : null;
+
+  const items: MenuItem[] = [];
+  if (canOpen && main !== 'open')
+    items.push({
+      key: 'open',
+      icon: 'external',
+      label: t('detail.open'),
+      onSelect: () => openFile(false),
+    });
+  if (usable)
+    for (const p of programs)
+      if (p !== program)
+        items.push({
+          key: `p-${p.id}`,
+          icon: 'external',
+          label: t('openWith.program', { name: p.name }),
+          hint: p.method === 'link' ? t('openWith.viaLink') : undefined,
+          onSelect: () => runProgram(p),
+        });
+  if (localActions && usable)
+    items.push({
+      key: 'reveal',
+      icon: 'folder',
+      label: t('detail.reveal'),
+      onSelect: () => openFile(true),
+    });
+  if (usable && VIEWABLE_TYPES.includes(f.file_type))
+    items.push({
+      key: 'view',
+      icon: 'eye',
+      label: t('detail.view'),
+      href: `/api/files/${f.id}/view`,
+      newTab: true,
+    });
+  if (f.downloadable && main !== 'download')
+    items.push({
+      key: 'download',
+      icon: 'download',
+      label: t('detail.download'),
+      href: download,
+      download: true,
+    });
+  if (canSetCover)
+    items.push({ key: 'cover', icon: 'image', label: t('detail.setCover'), onSelect: setCover });
+  items.push({
+    key: 'reprocess',
+    icon: 'refresh',
+    label: t('detail.reprocess'),
+    onSelect: () => api.post(`/files/${f.id}/reprocess`).then(onChanged),
+  });
+  if (f.library_kind === 'managed')
+    items.push({
+      key: 'delete',
+      icon: 'trash',
+      label: t('detail.deleteFile'),
+      onSelect: () => onDelete(f),
+    });
+
+  return (
+    <>
+      {main === 'relink' && (
+        <Button small variant="primary" icon="link" onClick={() => onRelink(f)}>
+          {t('relink.action')}
+        </Button>
+      )}
+      {main === 'program' && (
+        <Button
+          small
+          icon="external"
+          title={program!.method === 'link' ? t('openWith.viaLink') : undefined}
+          onClick={() => runProgram(program!)}
+        >
+          {t('openWith.program', { name: program!.name })}
+        </Button>
+      )}
+      {main === 'open' && (
+        <Button small icon="external" onClick={() => openFile(false)}>
+          {t('detail.open')}
+        </Button>
+      )}
+      {main === 'download' && (
+        <a href={download} download>
+          <Button small icon="download" tabIndex={-1}>
+            {t('detail.download')}
+          </Button>
+        </a>
+      )}
+      <Menu small label={t('detail.moreActions')} items={items} />
+    </>
   );
 }
 
@@ -431,6 +564,7 @@ function FileRow({
       setOpenError(e);
     }
   };
+  const { matching, run } = useOpenWith(f.id, f.name, setOpenError);
   const isCover = d.cover_file_id === f.id;
   const setCover = async (id: number | null) => {
     await api.patch(`/designs/${d.id}`, { cover_file_id: id });
@@ -472,7 +606,7 @@ function FileRow({
           <span>{fmtBytes(f.size)}</span>
           <span>{f.library_kind === 'managed' ? t('lib.managedShort') : f.library_name}</span>
         </div>
-        <FilePath path={f.path} />
+        <FilePath path={f.path} shown={f.rel_path} />
         {rows.length > 0 && (
           <dl className={s.dl}>
             {rows.map(([k, v]) => (
@@ -501,61 +635,18 @@ function FileRow({
         <ErrorBox error={openError} />
       </div>
       <div className={s.fileActions}>
-        {f.status === 'missing' && (
-          <Button small variant="primary" icon="link" onClick={() => onRelink(f)}>
-            {t('relink.action')}
-          </Button>
-        )}
-        {localActions && f.downloadable && (
-          <>
-            {!['unknown', 'zip'].includes(f.file_type) && (
-              <Button small icon="external" onClick={() => openFile(false)}>
-                {t('detail.open')}
-              </Button>
-            )}
-            <Button small icon="folder" onClick={() => openFile(true)}>
-              {t('detail.reveal')}
-            </Button>
-          </>
-        )}
-        {f.downloadable && <OpenWith fileId={f.id} fileName={f.name} onError={setOpenError} />}
-        {f.downloadable && VIEWABLE_TYPES.includes(f.file_type) && (
-          <a href={`/api/files/${f.id}/view`} target="_blank" rel="noopener noreferrer">
-            <Button small icon="eye" tabIndex={-1}>
-              {t('detail.view')}
-            </Button>
-          </a>
-        )}
-        {f.downloadable && (
-          <a href={`/api/files/${f.id}/download`} download>
-            <Button small icon="download" tabIndex={-1}>
-              {t('detail.download')}
-            </Button>
-          </a>
-        )}
-        {f.preview_status === 'ready' && !isCover && (
-          <Button small icon="image" onClick={() => setCover(f.id)}>
-            {t('detail.setCover')}
-          </Button>
-        )}
-        <Button
-          small
-          variant="ghost"
-          icon="refresh"
-          title={t('detail.reprocess')}
-          aria-label={t('detail.reprocess')}
-          onClick={() => api.post(`/files/${f.id}/reprocess`).then(onChanged)}
+        <FileActions
+          f={f}
+          localActions={localActions}
+          programs={matching}
+          runProgram={run}
+          openFile={openFile}
+          canSetCover={f.preview_status === 'ready' && !isCover}
+          setCover={() => setCover(f.id)}
+          onChanged={onChanged}
+          onDelete={onDelete}
+          onRelink={onRelink}
         />
-        {f.library_kind === 'managed' && (
-          <Button
-            small
-            variant="ghost"
-            icon="trash"
-            title={t('detail.deleteFile')}
-            aria-label={t('detail.deleteFile')}
-            onClick={() => onDelete(f)}
-          />
-        )}
       </div>
     </li>
   );
@@ -731,11 +822,19 @@ export function DetailPage() {
             {t('detail.downloadZip')}
           </Button>
         </a>
-        <a href={`/api/designs/${d.id}/manifest`} download>
-          <Button variant="ghost" tabIndex={-1}>
-            {t('detail.exportManifest')}
-          </Button>
-        </a>
+        <Menu
+          label={t('detail.moreActions')}
+          items={[
+            {
+              key: 'manifest',
+              icon: 'download',
+              label: t('detail.exportManifest'),
+              hint: t('detail.exportManifestHint'),
+              href: `/api/designs/${d.id}/manifest`,
+              download: true,
+            },
+          ]}
+        />
       </div>
 
       <ErrorBox error={error} />
@@ -823,40 +922,36 @@ export function DetailPage() {
           }
         </div>
         <div className={s.side}>
-          <MetaForm d={d} editing={editing} setEditing={setEditing} onSaved={invalidate} />
+          {editing && <MetaEdit d={d} close={() => setEditing(false)} onSaved={invalidate} />}
           <section className={s.panel}>
-            <h2 className={s.panelTitle}>{t('detail.tags')}</h2>
-            <TagInput
-              value={d.tags}
-              autoTags={d.auto_tags}
-              onAdd={(tag) =>
-                act(() => api.post('/designs/tags', { design_ids: [d.id], add: [tag] }))
-              }
-              onRemove={(tag) =>
-                act(() => api.post('/designs/tags', { design_ids: [d.id], remove: [tag] }))
-              }
-            />
-          </section>
-          <section className={s.panel}>
-            <div className={ui.row}>
-              <h2 className={s.panelTitle} style={{ flex: 1 }}>
-                {t('detail.collections')}
-              </h2>
-              <Button small variant="ghost" icon="plus" onClick={() => setDialog('collection')}>
-                {t('col.addTo')}
-              </Button>
+            {!editing && <MetaInfo d={d} onEdit={() => setEditing(true)} />}
+            <div className={s.panelPart}>
+              <h2 className={s.panelTitle}>{t('detail.tags')}</h2>
+              <TagInput
+                value={d.tags}
+                autoTags={d.auto_tags}
+                onAdd={(tag) =>
+                  act(() => api.post('/designs/tags', { design_ids: [d.id], add: [tag] }))
+                }
+                onRemove={(tag) =>
+                  act(() => api.post('/designs/tags', { design_ids: [d.id], remove: [tag] }))
+                }
+              />
             </div>
-            {d.collections.length > 0 ? (
+            <div className={s.panelPart}>
+              <h2 className={s.panelTitle}>{t('detail.collections')}</h2>
               <div className={ui.row}>
                 {d.collections.map((c) => (
-                  <Link key={c.id} to={`/collections/${c.id}`}>
+                  <Link key={c.id} className={s.collection} to={`/collections/${c.id}`}>
                     {c.name}
                   </Link>
                 ))}
+                <button type="button" className={s.addLink} onClick={() => setDialog('collection')}>
+                  <Icon name="plus" size="0.9em" />
+                  {t('col.addTo')}
+                </button>
               </div>
-            ) : (
-              <p className={ui.muted}>{t('common.none')}</p>
-            )}
+            </div>
           </section>
           {d.manual_cover_file_id !== null && (
             <Button
