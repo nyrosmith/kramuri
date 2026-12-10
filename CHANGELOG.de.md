@@ -2,7 +2,7 @@
 
 Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutschen Release Notes, die Kramuri im Update-Hinweis anzeigt. Ab Version 1.1.0 gepflegt.
 
-## [Unreleased]
+## [1.2.0] – 2026-12-10
 
 ### Neu
 - „Öffnen mit“ in der Dateiliste. Einstellungen → Externe Programme: Programm hinzufügen, indem man seine Datei wählt (.exe, Mac-App, Programm oder AppImage); für LightBurn, FreeCAD, Inkscape, OrcaSlicer, Bambu Studio und PrusaSlicer sind Name und Dateitypen schon ausgefüllt, und Kramuri schlägt vor, was es findet. In einem Browser auf dem Rechner, auf dem Kramuri läuft, startet Kramuri das Programm mit der Datei. Von einem anderen Rechner aus öffnen OrcaSlicer und Bambu Studio (nur 3MF) die Datei über ihren eigenen Link.
