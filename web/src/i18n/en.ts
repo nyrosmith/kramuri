@@ -14,13 +14,17 @@ export const en: Dict = {
   'nav.noPassword': 'No password set – anyone on the network has access.',
   'nav.logout': 'Sign out',
 
-  'search.placeholder': 'Search … e.g. cat:laser tag:wood fox',
+  'search.placeholder': 'Search designs, files and tags …',
   'search.help':
     'Filters: cat:, tag:, type:, lib:, col:, fav:yes, folder:, status:missing, status:duplicate, minus to exclude',
   'search.didYouMean': 'Did you mean',
   'search.results': '{count} designs',
   'search.result': '1 design',
   'search.noResults': 'No designs found.',
+  'search.noResultsHint':
+    'The search covers design and file names, tags and folder paths, typos included. Filters: the question mark next to the search field.',
+  'search.helpToggle': 'Show search filters',
+  'fav.empty': 'No favorites yet. Click the star on a design to collect it here.',
   'search.clear': 'Clear filters',
   'search.sort': 'Sort',
   'sort.relevance': 'Relevance',
@@ -423,7 +427,7 @@ export const en: Dict = {
   'dupes.open': 'Open',
   'dupes.ignored': 'Ignored',
   'dupes.hint':
-    'Merge if they are the same project. Remove a copy if it is not needed. Ignore it if the copy is intended – if the content turns up in yet another design, it shows again.',
+    'Merge if they are the same project. Hide a copy if it is not needed – copies in your own folders are only hidden in Kramuri, delete them yourself; in the Kramuri storage they are deleted. Ignore it if the copy is intended – if the content turns up in yet another design, it shows again.',
   'dupes.onlyDesign': 'Only with “{name}”',
   'dupes.showAll': 'Show all duplicates',
   'dupes.empty': 'No duplicates.',
@@ -436,13 +440,15 @@ export const en: Dict = {
   'dupes.fullCopy': 'Complete copy',
   'dupes.copiesTitle': 'Fully duplicated designs',
   'dupes.copiesHint':
-    'Every file of these designs also exists in other designs. Removing the design loses no content.',
+    'Every file of these designs also exists in other designs. Hiding or deleting the design loses no content.',
   'dupes.sharedTitle': 'Identical files in different designs',
   'dupes.sharedHint':
     'These designs share some files but also have files of their own. Identical means: exactly the same content, whatever the file is called.',
   'dupes.copyHeadline': 'Everything in “{name}” also exists elsewhere',
-  'dupes.removeDesignAction': 'Remove design',
-  'dupes.removeDesignTitle': 'Remove the design “{name}”?',
+  'dupes.removeDesignAction': 'Delete design',
+  'dupes.removeDesignTitle': 'Delete the design “{name}”?',
+  'dupes.hideDesign': 'Hide design',
+  'dupes.hideDesignTitle': 'Hide the design “{name}” in Kramuri?',
   'dupes.moreCopies': '{count} more show up once these are sorted out.',
   'dupes.files': '{count} files',
   'dupes.filesOne': '1 file',
@@ -453,8 +459,10 @@ export const en: Dict = {
     'All files of the other designs move into the chosen one, including those that are not duplicates. Tags, favorites and collections are kept.',
   'dupes.ignore': 'Ignore',
   'dupes.unignore': 'Stop ignoring',
-  'dupes.remove': 'Remove copy',
-  'dupes.removeTitle': 'Remove the copy in “{name}”?',
+  'dupes.remove': 'Delete copy',
+  'dupes.removeTitle': 'Delete the copy in “{name}”?',
+  'dupes.hide': 'Hide in Kramuri',
+  'dupes.hideTitle': 'Hide the copy in “{name}” in Kramuri?',
   'dupes.removeExternal':
     'Kramuri takes {count} files out of the index and adds them as exceptions to the library “{library}”. They stay on disk – delete them yourself. To undo, remove the exceptions in the library settings.',
   'dupes.removeExternalOne':
@@ -566,7 +574,8 @@ export const en: Dict = {
   'tags.renameTo': 'New name',
   'tags.mergeInto': 'Merge into',
   'tags.count': '{count} designs',
-  'tags.empty': 'No tags yet.',
+  'tags.empty':
+    'No tags yet. Add tags on a design page, or to several designs selected in the overview.',
 
   'col.title': 'Collections',
   'col.new': 'New collection',

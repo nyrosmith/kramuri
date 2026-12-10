@@ -8,7 +8,11 @@ Deutsche Fassung von [CHANGELOG.md](CHANGELOG.md); daraus entstehen die deutsche
 - „Öffnen mit“ in der Dateiliste. Einstellungen → Externe Programme: Programm hinzufügen, indem man seine Datei wählt (.exe, Mac-App, Programm oder AppImage); für LightBurn, FreeCAD, Inkscape, OrcaSlicer, Bambu Studio und PrusaSlicer sind Name und Dateitypen schon ausgefüllt, und Kramuri schlägt vor, was es findet. In einem Browser auf dem Rechner, auf dem Kramuri läuft, startet Kramuri das Programm mit der Datei. Von einem anderen Rechner aus öffnen OrcaSlicer und Bambu Studio (nur 3MF) die Datei über ihren eigenen Link.
 
 ### Geändert
-- Die Duplikate-Seite hat zwei Abschnitte: „Komplett doppelte Designs“ (jede Datei gibt es auch woanders, das ganze Design kann ohne Inhaltsverlust weg; „Design entfernen“) und „Gleiche Dateien in verschiedenen Designs“ (Designs, die einzelne Dateien teilen, aber auch eigene haben). Eine Datei erscheint nur noch in einem davon. Das Abzeichen „Vollständige Kopie“ heißt jetzt „Komplett doppelt“.
+- Die Duplikate-Seite hat zwei Abschnitte: „Komplett doppelte Designs“ (jede Datei gibt es auch woanders, das ganze Design kann ohne Inhaltsverlust weg) und „Gleiche Dateien in verschiedenen Designs“ (Designs, die einzelne Dateien teilen, aber auch eigene haben). Eine Datei erscheint nur noch in einem davon. Das Abzeichen „Vollständige Kopie“ heißt jetzt „Komplett doppelt“.
+- Duplikate: Kopien in deinen eigenen Ordnern werden „in Kramuri ausgeblendet“ statt „entfernt“ (die Dateien bleiben auf der Festplatte; der Dialog hat „Im Ordner zeigen“); Kopien im Kramuri-Speicher werden „gelöscht“.
+- Das Suchfeld zeigt keine Filter-Syntax mehr als Platzhalter; die Filter erklärt das Fragezeichen daneben, und eine leere Trefferliste sagt, wo gesucht wird.
+- Leere Favoriten- und Tag-Seiten erklären, wie man sie füllt.
+- Der Link „Nicht richtig?“ auf der Design-Seite ist wieder sichtbar, deaktivierte Knöpfe sind grau statt blass orange.
 - Design-Seite: jede Datei hat einen Hauptknopf („In OrcaSlicer öffnen“, „Öffnen“ oder „Herunterladen“), die übrigen Aktionen liegen im „⋯“-Menü, und der Pfad steht relativ zur Library. Beschreibung, Tags und Collections teilen sich ein kompaktes Feld mit „hinzufügen“-Links, die Galerie ist niedriger und „Manifest exportieren“ liegt im „⋯“-Menü oben – die Dateiliste beginnt dadurch weiter oben.
 
 ## [1.1.0] – 2026-12-09

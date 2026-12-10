@@ -5,7 +5,7 @@ import s from './Duplicates.module.css';
 import { Button, ErrorBox, ui } from '../components/ui';
 import { Confirm, Modal } from '../components/Modal';
 import { Preview } from '../components/Preview';
-import { useInvalidateDesigns } from '../lib/hooks';
+import { useInfo, useInvalidateDesigns } from '../lib/hooks';
 import { useI18n } from '../i18n';
 import type { TKey } from '../i18n';
 import { api } from '../api/client';
@@ -112,6 +112,19 @@ function MergeDialog({ entry, onClose }: { entry: DuplicateEntry; onClose: () =>
   );
 }
 
+/** Labels for removing a design's copy: in an external library Kramuri only hides it
+ *  (the files stay on disk), in the Kramuri storage it deletes it. */
+function removeLabels(d: DuplicateDesign): { action: TKey; title: TKey } {
+  if (d.managed) {
+    return d.full_copy
+      ? { action: 'dupes.removeDesignAction', title: 'dupes.removeDesignTitle' }
+      : { action: 'dupes.remove', title: 'dupes.removeTitle' };
+  }
+  return d.full_copy
+    ? { action: 'dupes.hideDesign', title: 'dupes.hideDesignTitle' }
+    : { action: 'dupes.hide', title: 'dupes.hideTitle' };
+}
+
 /** Removes the shared files of one design: excluded from an external library, deleted
  *  from the managed store. */
 function RemoveDialog({ design, onClose }: { design: DuplicateDesign; onClose: () => void }) {
@@ -120,13 +133,11 @@ function RemoveDialog({ design, onClose }: { design: DuplicateDesign; onClose: (
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const count = design.shared_file_ids.length;
+  const labels = removeLabels(design);
+  const local = useInfo().data?.local_actions === true;
   return (
     <Confirm
-      title={
-        design.full_copy
-          ? t('dupes.removeDesignTitle', { name: design.name })
-          : t('dupes.removeTitle', { name: design.name })
-      }
+      title={t(labels.title, { name: design.name })}
       text={
         <>
           <p>
@@ -135,10 +146,23 @@ function RemoveDialog({ design, onClose }: { design: DuplicateDesign; onClose: (
               : plural(t)('dupes.removeExternal', count, { library: design.library_name })}
           </p>
           {design.full_copy && <p>{t('dupes.removeDesign', { name: design.name })}</p>}
+          {local && !design.managed && (
+            <Button
+              small
+              icon="folder"
+              onClick={() =>
+                api
+                  .post(`/files/${design.shared_file_ids[0]}/open`, { reveal: true })
+                  .catch(setError)
+              }
+            >
+              {t('detail.reveal')}
+            </Button>
+          )}
           <ErrorBox error={error} />
         </>
       }
-      confirmLabel={design.full_copy ? t('dupes.removeDesignAction') : t('dupes.remove')}
+      confirmLabel={t(labels.action)}
       danger={design.managed || design.full_copy}
       busy={busy}
       onClose={onClose}
@@ -186,8 +210,14 @@ function DesignTile({
         </span>
       </Link>
       {canRemove && (
-        <Button small variant="ghost" icon="trash" className={s.tileAction} onClick={onRemove}>
-          {d.full_copy ? t('dupes.removeDesignAction') : t('dupes.remove')}
+        <Button
+          small
+          variant="ghost"
+          icon={d.managed ? 'trash' : 'eyeOff'}
+          className={s.tileAction}
+          onClick={onRemove}
+        >
+          {t(removeLabels(d).action)}
         </Button>
       )}
     </li>

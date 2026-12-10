@@ -36,6 +36,14 @@
   color: var(--color-accent-text);
 }
 
+/* Grey when disabled: a faded colour still reads as clickable. */
+.primary:disabled {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
 .primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
@@ -45,6 +53,14 @@
   background: var(--color-danger);
   border-color: var(--color-danger);
   color: var(--color-danger-text);
+}
+
+/* Grey when disabled: a faded colour still reads as clickable. */
+.danger:disabled {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 .danger:hover:not(:disabled) {

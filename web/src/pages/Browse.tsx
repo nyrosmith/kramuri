@@ -34,6 +34,8 @@ export interface BrowseProps {
   header?: ReactNode;
   /** Extra actions for the current selection (e.g. "remove from collection"). */
   selectionActions?: (ids: number[], clear: () => void) => ReactNode;
+  /** Shown instead of "no designs found" while nothing is searched (e.g. no favorites yet). */
+  empty?: string;
   /** Replaces the grid (e.g. sortable collection view). */
   renderItems?: (items: DesignSummary[], card: (d: DesignSummary) => ReactNode) => ReactNode;
 }
@@ -48,6 +50,7 @@ export function Browse({
   defaultSort,
   header,
   selectionActions,
+  empty,
   renderItems,
 }: BrowseProps) {
   const { t, lang, catName } = useI18n();
@@ -57,6 +60,7 @@ export function Browse({
   const sort = (params.get('sort') as Sort | null) ?? defaultSort ?? null;
   const [input, setInput] = useState(q);
   const [showFacets, setShowFacets] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const lastClicked = useRef<number | null>(null);
   const [dialog, setDialog] = useState<'tags' | 'merge' | 'collection' | 'upload' | null>(null);
@@ -214,12 +218,19 @@ export function Browse({
               type="search"
               value={input}
               placeholder={t('search.placeholder')}
-              title={t('search.help')}
               onChange={(e) => setInput(e.target.value)}
               spellCheck={false}
               autoComplete="off"
             />
           </label>
+          <Button
+            variant="ghost"
+            icon="help"
+            aria-label={t('search.helpToggle')}
+            title={t('search.helpToggle')}
+            aria-expanded={showHelp}
+            onClick={() => setShowHelp((v) => !v)}
+          />
           <select
             className={s.select}
             aria-label={t('search.sort')}
@@ -253,6 +264,7 @@ export function Browse({
             {showFacets ? t('facets.hide') : t('facets.show')}
           </Button>
         </form>
+        {showHelp && <p className={ui.hint}>{t('search.help')}</p>}
         {first && (
           <>
             <CategoryBar
@@ -302,7 +314,8 @@ export function Browse({
           )}
           {first && first.total === 0 && (
             <div className={s.none}>
-              <p>{t('search.noResults')}</p>
+              <p>{empty && !q ? empty : t('search.noResults')}</p>
+              {q && <p className={ui.hint}>{t('search.noResultsHint')}</p>}
               <div className={ui.row} style={{ justifyContent: 'center' }}>
                 {hasFilters(first.query) && (
                   <Button onClick={() => applyQuery(clearFilters(first.query))}>
